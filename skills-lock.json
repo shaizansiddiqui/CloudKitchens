@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "enhance-prompt": {
+      "source": "google-labs-code/stitch-skills",
+      "commit": "93bfff7ba3f654acc5c1ef227e62477b6926b260",
+      "sourceType": "github",
+      "skillPath": "plugins/stitch-utilities/skills/enhance-prompt/SKILL.md",
+      "computedHash": "db82ccce387dbe18310325d77e66d72f2d64948838dfb456103d558c58c62dbb"
+    }
+  }
+}
