@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { configured, money } from "../catalogue/data";
 import { loadPublicOffers } from "../meals/data";
+import { NearbyKitchens } from "./nearby-kitchens";
 
 export default async function KitchensPage() {
   const catalogue = configured() ? await loadPublicOffers().catch(() => null) : null;
@@ -13,13 +14,17 @@ export default async function KitchensPage() {
   return <main><header className="marketplace-heading"><h1>Explore kitchens</h1><p>Browse kitchens with upcoming meals near AMU.</p></header>
     {!catalogue ? <p className="notice">The kitchen catalogue is temporarily unavailable.</p>
       : !grouped.size ? <p className="market-empty">No kitchens have upcoming meals. <Link href="/tiffin">Browse tiffin plans</Link> or <Link href="/how-it-works">learn how pickup works</Link>.</p>
-      : <div className="market-grid">{Array.from(grouped.values(), offers => {
+      : <NearbyKitchens className="market-grid" cards={Array.from(grouped.values(), offers => {
         const { kitchen } = offers[0];
         const starting = offers.reduce((lowest, offer) => Math.min(lowest, offer.total_paise ?? Infinity), Infinity);
-        return <article className="card" key={kitchen.id}><h2>{kitchen.name}</h2><p>{kitchen.locality} · Pickup</p>
-          {Number.isFinite(starting) && <p>Meals from {money.format(starting / 100)}</p>}
-          <Link className="primary-link" href={`/kitchens/${kitchen.id}`}>View menu</Link>
-        </article>;
-      })}</div>}
+        return {
+          id: kitchen.id,
+          locality: kitchen.locality,
+          content: <article className="card"><h2>{kitchen.name}</h2><p>{kitchen.locality} · Pickup</p>
+            {Number.isFinite(starting) && <p>Meals from {money.format(starting / 100)}</p>}
+            <Link className="primary-link" href={`/kitchens/${kitchen.id}`}>View menu</Link>
+          </article>,
+        };
+      })} />}
   </main>;
 }

@@ -692,3 +692,13 @@ button, .primary-link, .category-links a {
   .market-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .market-shortcuts a { padding: 12px; }
 }
+
+.kitchen-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 44px;
+  margin-block-end: 12px;
+}
+.kitchen-location p { margin: 0; color: var(--muted); }

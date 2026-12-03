@@ -4,7 +4,7 @@ import { brand } from "../marketplace";
 
 const pages = {
   about: { title: `About ${brand.name}`, text: `${brand.name} helps students near AMU discover home-style meals and request pickup from local kitchens.` },
-  privacy: { title: "Privacy", text: "Account information supports sign-in. Pickup names and booking details are shared with assigned kitchen staff to fulfill orders. Marketplace admins can review bookings and support cases. Saved addresses are private to your account." },
+  privacy: { title: "Privacy", text: "Account information supports sign-in. Pickup names and booking details are shared with assigned kitchen staff to fulfill orders. Marketplace admins can review bookings and support cases. Saved addresses are private to your account. If you allow location access, Homefin uses your device location in your browser to order nearby pickup areas. Homefin does not send or store your device coordinates." },
   terms: { title: "Preorder terms", text: "A preorder is a request until the kitchen confirms it. Check the price, handoff point and pickup window before submitting. Use the order details page to check the latest status." },
   cancellations: { title: "Cancellations and payment support", text: "Cancel a pending request from the order details page while it is active. Confirmed orders can be cancelled online before the displayed cutoff. For payment or pickup issues, contact support from that order." },
   "food-safety": { title: "Food safety information", text: "Check the ingredients and allergen information on each meal. If details are missing and you have an allergy, confirm with the kitchen before ordering. Use order support to report an issue." },

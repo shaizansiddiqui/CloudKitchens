@@ -7,6 +7,17 @@ import { brand } from "./marketplace";
 import { SubmitButton } from "./submit-button";
 import { CampusNav, MobileMarketNav, MobileMenu, SectionLink } from "./mobile-navigation";
 
+function HomefinWordmark() {
+  return (
+    <Link href="/" className="wordmark">
+      <span className="brand-tile">
+        <Image src="/brand/chef-mark.webp" width={52} height={52} alt="" unoptimized />
+      </span>
+      <span>{brand.name}</span>
+    </Link>
+  );
+}
+
 export async function SiteHeader() {
   const access = await catalogueAccess().catch(() => null);
   const pages = <>
@@ -27,7 +38,7 @@ export async function SiteHeader() {
     <>
       <header className="site-header">
         <div className="site-container site-header-inner">
-          <Link href="/" className="wordmark"><span><Image className="brand-logo" src="/brand/homefin-horizontal.svg" width={228} height={70} alt={brand.name} unoptimized /><small className="campus-wordmark-urdu" lang="ur">علی گڑھ کی تہذیب، گھر کا ذائقہ</small></span><small className="campus-edition">Aligarh Campus Edition</small></Link>
+          <HomefinWordmark />
           <CampusNav />
           <div className="site-account">
             <SectionLink className="cart-link" href="/cart"><InterfaceIcon name="bag" />Cart</SectionLink>
@@ -45,7 +56,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-container site-footer-inner">
-        <div><Link href="/" className="wordmark"><Image className="brand-logo" src="/brand/homefin-horizontal.svg" width={228} height={70} alt={brand.name} unoptimized /></Link><p>Home-style meals near {brand.location}.</p><p className="campus-footer-urdu" lang="ur">علی گڑھ کی تہذیب، گھر کا کھانا</p></div>
+        <div><HomefinWordmark /><p>Home-style meals near {brand.location}.</p><p className="campus-footer-urdu" lang="ur">علی گڑھ کی تہذیب، گھر کا کھانا</p></div>
         <nav className="site-footer-links" aria-label="Footer navigation">
           <div><strong>Campus</strong><Link href="/about">About</Link><Link href="/how-it-works">How it works</Link><Link href="/partner">Kitchen partnership</Link></div>
           <div><strong>Your meals</strong><Link href="/explore">Explore meals</Link><Link href="/tiffin">Tiffin plans</Link><Link href="/bookings">Orders</Link><Link href="/favourites">Favourites</Link></div>

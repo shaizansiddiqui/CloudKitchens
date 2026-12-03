@@ -9,6 +9,7 @@
   --campus-sand: #d8c3a5;
   --campus-ivory: #faf7ef;
   --campus-gold: #b69a59;
+  --footer-surface: #f0f1f2;
   --campus-warm: #f5efe6;
   --campus-card: #fffdf8;
   --campus-ink: #202923;
@@ -47,21 +48,28 @@
   box-shadow: 0 3px 12px #0033222b;
 }
 .site-header-inner { min-height: 80px; }
-.site-header :is(.wordmark, .site-account a) { color: var(--campus-ivory); }
-:is(.site-header, .site-footer) .wordmark { font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.15 var(--campus-display); }
-:is(.site-header, .site-footer) .brand-mark {
-  width: 40px;
-  height: 40px;
-  border: 1px solid #b69a5966;
-  border-radius: 11px;
-  background: #b69a5926;
-  color: #dfc78d;
+.site-header .site-account a { color: var(--campus-ivory); }
+:is(.site-header, .site-footer) .wordmark {
+  color: var(--wordmark-ink);
+  gap: 10px;
+  font: 800 clamp(1.375rem, 2.4vw, 1.875rem)/1.15 var(--campus-display);
+  letter-spacing: -.035em;
 }
-.campus-wordmark-urdu {
+.site-header { --wordmark-ink: var(--campus-ivory); }
+.site-footer { --wordmark-ink: var(--campus-green); }
+.brand-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(40px, 4.5vw, 52px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--campus-card);
+}
+.brand-tile img {
   display: block;
-  margin-top: 2px;
-  color: var(--campus-sand);
-  font: 400 0.75rem/1.3 Amiri, serif;
+  width: 82%;
+  height: auto;
 }
 .site-account .cart-link {
   border-color: #b69a5970;
@@ -70,10 +78,12 @@
   border-radius: 999px;
 }
 .site-menu summary { color: var(--campus-ivory); }
-.site-footer { background: var(--campus-forest); border-top: 2px solid #b69a5966; }
+.site-footer { background: var(--footer-surface); color: var(--secondary); border-top: 1px solid #e0e2e3; }
+.site-footer a { color: var(--forest); }
 .site-footer-inner { padding-block: 48px 32px; }
 .site-footer-links { max-width: 42rem; }
-:is(.site-header, .site-footer) :focus-visible { outline-color: #f5dca2; }
+.site-header :focus-visible { outline-color: #f5dca2; }
+.site-footer :focus-visible { outline-color: var(--campus-maroon); }
 
 .campus-home h1, .campus-home h2, .campus-home h3 {
   font-family: var(--campus-display);

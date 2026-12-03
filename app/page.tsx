@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { configured } from "./catalogue/data";
+import { NearbyKitchens } from "./kitchens/nearby-kitchens";
 import { InterfaceIcon } from "./interface-icon";
 import { MealCard } from "./meals/meal-card";
 import { liveBookingEnabled, loadPublicOffers } from "./meals/data";
@@ -25,7 +26,7 @@ export default async function HomePage() {
   const catalogue = configured() ? await Promise.all([loadPublicOffers(), liveBookingEnabled()]).catch(() => null) : null;
   const offers = catalogue?.[0].offers ?? [];
   const localities = [...new Set(offers.map(offer => offer.kitchen.locality))].sort();
-  const kitchens = [...new Map(offers.map(offer => [offer.kitchen.id, offer.kitchen])).values()].slice(0, 3);
+  const kitchens = [...new Map(offers.map(offer => [offer.kitchen.id, offer.kitchen])).values()];
 
   return (
     <main className="campus-home">
@@ -110,11 +111,15 @@ export default async function HomePage() {
             <div><div className="campus-label">Campus Cooks <span lang="ur">مقامی باورچی خانے</span></div><h2 id="kitchens">Kitchens Around AMU</h2><p>Explore menus from family kitchens and mess services around campus.</p></div>
             <Link href="/kitchens">Explore kitchens <InterfaceIcon name="arrow" /></Link>
           </div>
-          {kitchens.length ? <div className="campus-grid">{kitchens.map(kitchen => <article className="campus-panel campus-kitchen" key={kitchen.id}>
-            <span className="campus-tile"><InterfaceIcon name="kitchen" /></span>
-            <h3>{kitchen.name}</h3><p>{kitchen.locality}</p>
-            <Link href={`/kitchens/${kitchen.id}`}>View Menu <InterfaceIcon name="arrow" /></Link>
-          </article>)}</div> : <p className="campus-empty">Kitchens with upcoming meals appear here.</p>}
+          {kitchens.length ? <NearbyKitchens className="campus-grid" limit={3} cards={kitchens.map(kitchen => ({
+            id: kitchen.id,
+            locality: kitchen.locality,
+            content: <article className="campus-panel campus-kitchen">
+              <span className="campus-tile"><InterfaceIcon name="kitchen" /></span>
+              <h3>{kitchen.name}</h3><p>{kitchen.locality}</p>
+              <Link href={`/kitchens/${kitchen.id}`}>View menu <InterfaceIcon name="arrow" /></Link>
+            </article>,
+          }))} /> : <p className="campus-empty">Kitchens with upcoming meals appear here.</p>}
         </div>
       </section>
 
