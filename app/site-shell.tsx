@@ -29,7 +29,7 @@ export async function SiteHeader() {
     <SectionLink href="/partner">Become a partner</SectionLink>
   </>;
   const account = <>
-    <SectionLink href={access ? "/profile" : "/sign-in"}>{access ? "Profile" : "Sign in"}</SectionLink>
+    <SectionLink className="account-link" href={access ? "/profile" : "/sign-in"}>{access ? "Profile" : "Sign in"}</SectionLink>
     {access?.admin && <Link href="/admin">Admin</Link>}
     {!!access?.kitchens.length && <Link href="/kitchen">Kitchen dashboard</Link>}
     {access && <form action={signOut}><SubmitButton className="secondary-button">Sign out</SubmitButton></form>}

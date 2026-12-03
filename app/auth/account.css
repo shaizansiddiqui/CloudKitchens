@@ -1,18 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Nastaliq+Urdu:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
-
-body:has(.auth-page) {
-  background: #fbf9f4 radial-gradient(#e8dfcd 0.8px, transparent 0.8px) 0 0 / 24px 24px;
-}
-body:has(.auth-page) .site-header { background: #0d3829; }
-body:has(.auth-page) .site-header-inner { min-height: 64px; }
-body:has(.auth-page) .site-footer { background: #0a281e; }
-body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; border-color: #80c7a555; }
-
 .auth-page {
-  --auth-forest: #0f3d2e;
-  --auth-accent: #a44125;
-  --auth-stone: #e7e1d5;
-  font-family: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
+  --auth-forest: var(--forest);
+  --auth-accent: var(--orange-action);
+  --auth-stone: var(--stone);
   box-sizing: border-box;
   width: 100%;
   max-width: 68rem;
@@ -23,10 +12,9 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   min-height: 640px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--auth-stone);
-  border-radius: 24px;
-  box-shadow: 0 12px 45px #19231e0f;
+  border-radius: var(--radius-card);
 }
 .auth-story {
   position: relative;
@@ -36,7 +24,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   gap: 34px;
   overflow: hidden;
   padding: clamp(24px, 3vw, 40px);
-  background: #faf8f3;
+  background: var(--campus-warm);
   border-inline-end: 1px solid var(--auth-stone);
 }
 .auth-campus {
@@ -46,7 +34,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   padding: 4px 10px;
   border: 1px solid #004b3526;
   border-radius: 999px;
-  background: #f1ebdc;
+  background: var(--cream);
   color: var(--campus-green);
   font-size: 0.75rem;
   font-weight: 700;
@@ -55,7 +43,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
 .auth-story-title {
   margin-block-start: 14px;
   color: var(--campus-green);
-  font: 400 clamp(1.9rem, 3vw, 2.6rem)/1.08 "Instrument Serif", Georgia, serif;
+  font: 700 clamp(1.9rem, 3vw, 2.6rem)/1.08 var(--ui-font);
   letter-spacing: -0.025em;
 }
 .auth-story-title em { display: block; color: var(--auth-accent); }
@@ -66,7 +54,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   margin: 0;
   border: 1px solid var(--auth-stone);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
 }
 .auth-meal-image { position: relative; aspect-ratio: 16 / 11; }
 .auth-meal-image img { object-fit: cover; object-position: center 48%; }
@@ -76,11 +64,11 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   gap: 10px;
   padding: 10px 12px;
   border-top: 1px solid var(--auth-stone);
-  background: #fff;
+  background: var(--surface);
   color: var(--campus-ink);
   font-size: 0.8rem;
 }
-.auth-meal-marker { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; background: #e7f0ec; color: var(--auth-forest); }
+.auth-meal-marker { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; background: var(--lime-paper); color: var(--auth-forest); }
 .auth-meal-marker .interface-icon { width: 15px; height: 15px; }
 .auth-meal-photo figcaption div span { display: block; color: var(--muted); font-size: 0.75rem; }
 .auth-discover {
@@ -99,15 +87,15 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   padding-block-start: 9px;
   border-block-start: 1px solid var(--stone);
   color: var(--campus-green);
-  font: 400 0.95rem/2.1 "Noto Nastaliq Urdu", Amiri, serif;
+  font: 400 0.95rem/2.1 Amiri, serif;
   direction: rtl;
 }
 
 .auth-panel { min-width: 0; width: 100%; box-sizing: border-box; margin: auto; padding: clamp(28px, 4.4vw, 48px); }
 .auth-heading { margin-block-end: 20px; }
 .auth-heading-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--auth-forest); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; }
-.auth-heading-top [lang="ur"] { color: var(--campus-green); font: 400 0.85rem/2.1 "Noto Nastaliq Urdu", Amiri, serif; white-space: nowrap; }
-.auth-heading h1 { margin: 6px 0 8px; color: #171e2b; font: 700 clamp(1.6rem, 2.45vw, 2rem)/1.15 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; line-height: 1.1; }
+.auth-heading-top [lang="ur"] { color: var(--campus-green); font: 400 0.85rem/2.1 Amiri, serif; white-space: nowrap; }
+.auth-heading h1 { margin: 6px 0 8px; color: var(--forest); font: 700 clamp(1.6rem, 2.45vw, 2rem)/1.15 var(--ui-font); letter-spacing: -0.04em; line-height: 1.1; }
 .auth-heading p { color: var(--secondary); font-size: 0.94rem; }
 .auth-types {
   display: grid;
@@ -117,7 +105,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   padding: 5px;
   border: 1px solid var(--auth-stone);
   border-radius: 14px;
-  background: #f4f2ee;
+  background: var(--campus-warm);
 }
 .auth-types a {
   display: flex;
@@ -126,7 +114,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   justify-content: center;
   gap: 6px;
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   color: var(--ink);
   text-align: center;
   text-decoration: none;
@@ -134,24 +122,24 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   font-weight: 600;
 }
 .auth-types a:hover { text-decoration: underline; }
-.auth-types a[aria-current] { background: var(--campus-green); color: #fff; }
+.auth-types a[aria-current] { background: var(--campus-green); color: var(--surface); }
 .auth-types svg { width: 16px; height: 16px; }
 .auth-form { gap: 12px; margin: 0; }
 .auth-field { display: grid; gap: 6px; margin: 0; }
-.auth-field, .auth-field label { color: #344052; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.035em; text-transform: uppercase; }
+.auth-field, .auth-field label { color: var(--secondary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.035em; text-transform: uppercase; }
 .auth-field input {
   width: 100%;
   box-sizing: border-box;
   min-height: 46px;
-  border-color: #c6cdc9;
-  background: #fff;
+  border-color: var(--field-border);
+  background: var(--surface);
   color: var(--ink);
   font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
 }
-.auth-field input::placeholder { color: #647082; opacity: 1; }
+.auth-field input::placeholder { color: var(--muted); opacity: 1; }
 .auth-password { position: relative; }
 .auth-password input { padding-inline-end: 68px; }
 .auth-password button, .auth-password button:enabled:hover {
@@ -178,7 +166,7 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   min-height: 48px;
   border-color: var(--auth-forest);
   background: var(--auth-forest);
-  color: #fff;
+  color: var(--surface);
 }
 .auth-form .auth-submit:enabled:hover { background: var(--campus-forest); border-color: var(--campus-forest); }
 .auth-submit .interface-icon { width: 17px; height: 17px; }
@@ -192,12 +180,12 @@ body:has(.auth-page) .campus-edition { border-radius: 999px; color: #c8f1dd; bor
   gap: 14px;
   margin: 24px 0 0;
 }
-.auth-resources a { display: flex; align-items: center; gap: 10px; padding: 12px; min-height: 44px; border: 1px solid var(--auth-stone); border-radius: 16px; background: #fff; color: var(--ink); font-size: 0.85rem; text-decoration: none; }
+.auth-resources a { display: flex; align-items: center; gap: 10px; padding: 12px; min-height: 44px; border: 1px solid var(--auth-stone); border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 0.85rem; text-decoration: none; }
 .auth-resources a:hover strong { text-decoration: underline; }
 .auth-resources small { display: block; color: var(--muted); font-size: 0.75rem; }
 .auth-resource-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #e7f3eb; color: var(--campus-green); }
-.auth-resources a:nth-child(2) .auth-resource-icon { background: #fbf3df; color: #80561f; }
-.auth-resources a:nth-child(3) .auth-resource-icon { background: #f8e9e9; color: var(--campus-maroon); }
+.auth-resources a:nth-child(2) .auth-resource-icon { background: var(--campus-warm); color: var(--forest); }
+.auth-resources a:nth-child(3) .auth-resource-icon { background: var(--peach-paper); color: var(--campus-maroon); }
 
 @media (max-width: 70rem) {
   .auth-panel { width: 100%; padding-inline: clamp(20px, 4vw, 48px); }
