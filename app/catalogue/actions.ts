@@ -1,0 +1,232 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { accountUrl, authDestination } from "../auth/destination";
+import { saveSession, type Session } from "../auth/session";
+import { catalogueAccess, sessionCookie, SupabaseError, supabase } from "./data";
+
+class FormError extends Error {}
+
+function value(data: FormData, name: string, required = true) {
+  const entry = data.get(name);
+  const result = typeof entry === "string" ? entry.trim() : "";
+  if (required && !result) throw new FormError("Fill in all required fields.");
+  return result;
+}
+
+function id(data: FormData, name: string) {
+  const result = value(data, name);
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(result)) {
+    throw new FormError("Select a valid kitchen, meal or offer.");
+  }
+  return result;
+}
+
+function paise(data: FormData, name: string) {
+  const amount = value(data, name, false);
+  if (!amount) return null;
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount)) {
+    throw new FormError("Enter prices in rupees with up to two decimal places.");
+  }
+  const [rupees, fraction = ""] = amount.split(".");
+  const result = Number(rupees) * 100 + Number(fraction.padEnd(2, "0"));
+  if (result > 2147483647) throw new FormError("Enter a smaller price or fee.");
+  return result;
+}
+
+function kolkata(local: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) {
+    throw new FormError("Enter valid pickup and cutoff dates and times.");
+  }
+  const utc = new Date(`${local}:00Z`);
+  if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 16) !== local) {
+    throw new FormError("Enter valid pickup and cutoff dates and times.");
+  }
+  return `${local}:00+05:30`;
+}
+
+function offerDetails(data: FormData) {
+  const service_date = value(data, "service_date");
+  const pickup_starts_at = kolkata(`${service_date}T${value(data, "pickup_start")}`);
+  const pickup_ends_at = kolkata(`${service_date}T${value(data, "pickup_end")}`);
+  const booking_cutoff_at = kolkata(value(data, "cutoff"));
+  if (pickup_starts_at >= pickup_ends_at || booking_cutoff_at > pickup_starts_at
+    || Date.parse(pickup_ends_at) <= Date.now()) {
+    throw new FormError("Use an upcoming pickup window with a cutoff at or before pickup starts.");
+  }
+  const capacityText = value(data, "capacity");
+  const capacity = Number(capacityText);
+  if (!/^\d+$/.test(capacityText) || capacity > 2147483647) {
+    throw new FormError("Enter a valid whole-number capacity.");
+  }
+  const photo = value(data, "photo_url", false);
+  let photo_url: string | null = null;
+  if (photo) {
+    try {
+      const url = new URL(photo);
+      if (url.protocol !== "https:" || url.username || url.password || url.hash || url.href.length > 2048) {
+        throw new Error("Invalid photo URL");
+      }
+      photo_url = url.href;
+    } catch {
+      throw new FormError("Enter a public HTTPS link to the approved photo.");
+    }
+  }
+  return {
+    service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity, photo_url,
+    pickup_location: value(data, "pickup_location"),
+    price_paise: paise(data, "price"), fee_paise: paise(data, "fee") ?? 0,
+  };
+}
+
+async function write(table: string, token: string, body: object, filter?: string) {
+  const rows = await supabase<{ id: string }[]>(`/rest/v1/${table}?select=id${filter ?? ""}`, token, {
+    method: filter ? "PATCH" : "POST",
+    headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify(body),
+  });
+  if (rows.length !== 1) throw new FormError("The offer changed or you no longer have access. Refresh and try again.");
+}
+
+export async function signIn(data: FormData) {
+  const destination = authDestination(data.get("return_to"), "/catalogue");
+  try {
+    const password = data.get("password");
+    if (typeof password !== "string" || !password) throw new FormError("Enter your email and password.");
+    const session = await supabase<Session>("/auth/v1/token?grant_type=password", undefined, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: value(data, "email"), password }),
+    });
+    await saveSession(session);
+  } catch (error) {
+    const message = error instanceof FormError ? error.message
+      : error instanceof SupabaseError && [400, 401].includes(error.status)
+        ? "Check your email and password and try again." : "Sign-in is unavailable. Try again shortly.";
+    const retry = data.get("retry_at") === "auth" ? accountUrl("signin", destination) + "&" : destination + "?";
+    redirect(retry + "error=" + encodeURIComponent(message));
+  }
+  redirect(destination);
+}
+
+export async function signOut() {
+  (await cookies()).delete(sessionCookie);
+  redirect("/");
+}
+
+export async function manageCatalogue(data: FormData) {
+  const requestedPath = data.get("workspace");
+  const workspace = typeof requestedPath === "string" &&
+    (requestedPath === "/admin" || /^\/(?:kitchen\/offers(?:\/new|\/[\da-f-]{36}\/edit)?|admin\/offers(?:\/[\da-f-]{36})?)$/i.test(requestedPath))
+    ? requestedPath : "/catalogue";
+  const successPath = workspace.startsWith("/kitchen/offers") ? "/kitchen/offers" : workspace;
+  let message: string;
+  try {
+    const access = await catalogueAccess();
+    if (!access || (!access.admin && !access.kitchens.length)) {
+      throw new FormError("Sign in with a kitchen staff or admin account.");
+    }
+    const operation = value(data, "operation");
+    if ((operation === "booking_switch" || operation === "response_window") && access.admin) {
+      const enabled = value(data, "enabled", false) === "true";
+      const minutes = Number(value(data, "response_minutes", false));
+      if (operation === "response_window" && (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)) {
+        throw new FormError("Enter a response window between 1 and 1,440 minutes.");
+      }
+      await supabase("/rest/v1/marketplace_settings?singleton=eq.true", access.token, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(operation === "booking_switch" ? { live_booking_enabled: enabled } : { response_minutes: minutes }),
+      });
+      message = operation === "response_window" ? "Response window saved." : enabled ? "Booking opened." : "Booking paused.";
+    } else if (operation === "kitchen" && access.admin) {
+      const locality = value(data, "locality");
+      if (locality !== "Dodhpur" && locality !== "Sir Syed Nagar") {
+        throw new FormError("Choose a pilot locality.");
+      }
+      await write("kitchens", access.token, { name: value(data, "name"), locality });
+      message = "Kitchen added.";
+    } else if (operation === "meal" || operation === "edit_meal") {
+      const kitchen_id = id(data, "kitchen_id");
+      if (!access.admin && !access.kitchens.includes(kitchen_id)) {
+        throw new FormError("Select an assigned kitchen.");
+      }
+      const details = {
+        name: value(data, "name"), contents: value(data, "contents"),
+        portion: value(data, "portion"), dietary_notes: value(data, "dietary_notes", false) || null,
+        allergen_notes: value(data, "allergen_notes", false) || null,
+      };
+      if (operation === "edit_meal") {
+        await write("meals", access.token, details, `&id=eq.${id(data, "meal_id")}&kitchen_id=eq.${kitchen_id}`);
+        message = "Meal updated.";
+      } else {
+        await write("meals", access.token, { kitchen_id, ...details });
+        message = "Meal added.";
+      }
+    } else if (operation === "offer") {
+      const kitchen_id = id(data, "kitchen_id");
+      if (!access.admin && !access.kitchens.includes(kitchen_id)) {
+        throw new FormError("Select an assigned kitchen.");
+      }
+      const details = offerDetails(data);
+      await write("daily_offers", access.token, {
+        ...details, kitchen_id, meal_id: id(data, "meal_id"),
+        servings_remaining: details.capacity, status: data.get("intent") === "submit" ? "pending" : "draft",
+      });
+      message = data.get("intent") === "submit" ? "Offer submitted for approval." : "Offer draft saved.";
+    } else {
+      const offer = id(data, "offer_id");
+      const target = `&id=eq.${offer}`;
+      if (operation === "edit_draft") {
+        const submit = data.get("intent") === "submit";
+        await write("daily_offers", access.token, { ...offerDetails(data), status: submit ? "pending" : "draft" },
+          `${target}&status=eq.draft${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`);
+        message = submit ? "Offer submitted for approval." : "Offer draft saved.";
+      } else if (operation === "submit") {
+        await write("daily_offers", access.token, { status: "pending" },
+          `${target}&status=eq.draft&pickup_ends_at=gt.now`);
+        message = "Offer submitted for approval.";
+      } else if (access.admin && operation === "edit_offer") {
+        await write("daily_offers", access.token, offerDetails(data), `${target}&pickup_ends_at=gt.now`);
+        message = "Offer updated.";
+      } else if (access.admin && operation === "publish") {
+        const [settings] = await supabase<{ require_publishable_offer_details: boolean }[]>(
+          "/rest/v1/marketplace_settings?select=require_publishable_offer_details", access.token,
+        );
+        if (settings?.require_publishable_offer_details) {
+          const [pending] = await supabase<{
+            photo_url: string | null; price_paise: number | null; pickup_location: string;
+          }[]>(`/rest/v1/daily_offers?select=photo_url,price_paise,pickup_location${target}`, access.token);
+          if (pending && (!pending.photo_url || pending.price_paise === null || !pending.pickup_location.trim())) {
+            throw new FormError("Add the approved photo, meal price, and pickup details before publishing.");
+          }
+        }
+        await write("daily_offers", access.token, { status: "published" },
+          `${target}&status=eq.pending&pickup_ends_at=gt.now`);
+        message = "Offer approved and published.";
+      } else if (access.admin && operation === "hide") {
+        await write("daily_offers", access.token, { status: "hidden" }, `${target}&status=eq.published`);
+        message = "Offer hidden from the public catalogue.";
+      } else {
+        throw new FormError("You do not have permission for this action.");
+      }
+    }
+  } catch (error) {
+    const reason = error instanceof FormError ? error.message
+      : error instanceof SupabaseError && error.code === "23503"
+        ? "Select a meal that belongs to this kitchen."
+        : "The change could not be saved. Check your access and inputs, then try again.";
+    const query = new URLSearchParams({ error: reason });
+    const kitchen = data.get("kitchen_id");
+    if (workspace === "/kitchen/offers/new" && typeof kitchen === "string" && /^[\da-f-]{36}$/i.test(kitchen)) {
+      query.set("kitchen", kitchen);
+    }
+    redirect(`${workspace}?${query}`);
+  }
+  revalidatePath("/");
+  revalidatePath("/catalogue");
+  revalidatePath("/meals/[id]", "page");
+  redirect(`${successPath}?notice=${encodeURIComponent(message)}`);
+}

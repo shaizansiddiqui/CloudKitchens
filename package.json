@@ -1,0 +1,28 @@
+{
+  "name": "homefin",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "lint": "eslint . --max-warnings 0",
+    "type-check": "next typegen && tsc --noEmit",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.4.6",
+    "typescript": "5.9.3"
+  }
+}

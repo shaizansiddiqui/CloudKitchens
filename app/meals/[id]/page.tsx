@@ -1,0 +1,193 @@
+import { cookies } from "next/headers";
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { selectMeal } from "../../cart/actions";
+import { toggleFavourite } from "../../market-actions";
+import { notFound, redirect } from "next/navigation";
+import { requestBooking } from "../../bookings/actions";
+import { BookingSignIn } from "../../bookings/views";
+import { catalogueAccess, configured, money, pickupDate, supabase } from "../../catalogue/data";
+import { OfferPhoto, totalPrice } from "../../catalogue/offer-details";
+import { reviewSelect, type Review } from "../../reviews/data";
+import { SubmitButton } from "../../submit-button";
+import { ReviewFeedback } from "../../reviews/views";
+import { isOfferId, liveBookingEnabled, loadPublicOffer, loadReviewCounts } from "../data";
+
+import { InterfaceIcon } from "../../interface-icon";
+import "./meal-detail.css";
+
+export const dynamic = "force-dynamic";
+
+export default async function MealPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { id } = await params;
+  if (!isOfferId(id)) notFound();
+  const search = await searchParams;
+  const { key } = search;
+  const error = typeof search.error === "string" ? search.error : null;
+  const filters = new URLSearchParams();
+  for (const name of ["q", "locality", "date", "diet", "budget", "min", "available", "sort", "compare"]) {
+    if (typeof search[name] === "string") filters.set(name, search[name]);
+  }
+  const browse = "/explore" + (filters.size ? "?" + filters : "") + "#current-offers";
+  const compared = [...new Set((filters.get("compare") ?? "").split(",").filter(isOfferId))].slice(0, 3);
+  const alreadySelected = compared.includes(id);
+  const comparisonFull = compared.length >= 3;
+  if (!alreadySelected && !comparisonFull) filters.set("compare", [...compared, id].join(","));
+  const compareUrl = "/explore?" + filters + (alreadySelected || comparisonFull ? "#compare" : "#current-offers");
+  const retryKey = typeof key === "string" && isOfferId(key) ? key : null;
+  const access = configured() ? await catalogueAccess() : null;
+  if (access && retryKey && isOfferId(id)) {
+    const [existing] = await supabase<{ id: string }[]>(
+      `/rest/v1/bookings?select=id&student_id=eq.${access.id}&offer_id=eq.${id}&request_key=eq.${retryKey}`,
+      access.token,
+    );
+    if (existing) redirect(`/bookings/${existing.id}`);
+  }
+  const result = configured()
+    ? await loadPublicOffer(id).catch(() => null)
+    : null;
+
+  if (!result) return (
+    <main>
+      <nav><Link href={browse}>Browse meals</Link></nav>
+      <h1>Meal details unavailable</h1>
+      <p><a href={`/meals/${encodeURIComponent(id)}`}>Try again</a></p>
+    </main>
+  );
+
+  const { offer, now } = result;
+  if (!offer) {
+    return (
+      <main>
+        <nav><Link href={browse}>Browse meals</Link></nav>
+        <h1>Offer unavailable</h1>
+        {error ? <p role="alert">{error}</p> : <p>This offer is unavailable. Browse current dinners to find another pickup.</p>}
+      </main>
+    );
+  }
+  const [reviewCount, bookingOpen, reviews] = await Promise.all([
+    loadReviewCounts([offer]),
+    liveBookingEnabled(),
+    supabase<Review[]>(`/rest/v1/visible_reviews?select=${reviewSelect}&meal_id=eq.${offer.meal.id}&order=created_at.desc,id&limit=20`)
+      .catch(() => null),
+  ]);
+  const [savedMeal] = access ? await supabase<{ offer_id: string }[]>(
+    `/rest/v1/favourites?select=offer_id&offer_id=eq.${id}`, access.token,
+  ) : [];
+  const cartOffer = (await cookies()).get("ck_cart")?.value;
+  const replacing = Boolean(cartOffer && cartOffer !== offer.id);
+  const canBook = bookingOpen && offer.servings_remaining > 0
+    && Date.parse(offer.booking_cutoff_at) > now && offer.price_paise !== null;
+
+  const cutoff = pickupDate.format(new Date(offer.booking_cutoff_at)) + " IST";
+  const pickupWindow = pickupDate.formatRange(new Date(offer.pickup_starts_at), new Date(offer.pickup_ends_at)) + " IST";
+  const count = reviewCount(offer);
+  const contents = offer.meal.contents.trim();
+  const looksLikePhone = /^\+?[\d ()-]+$/.test(contents) && /^\d{10,15}$/.test(contents.replace(/\D/g, ""));
+  const description = looksLikePhone ? "" : contents;
+  const bookingStatus = Date.parse(offer.booking_cutoff_at) <= now ? "Booking closed"
+    : offer.servings_remaining === 0 ? "Sold out"
+      : !bookingOpen ? "Booking paused"
+        : offer.price_paise === null ? "Price unavailable"
+          : `${offer.servings_remaining} ${offer.servings_remaining === 1 ? "serving" : "servings"} left`;
+
+  return (
+    <main className="meal-page">
+      <nav className="meal-breadcrumb" aria-label="Meal navigation">
+        <Link href={browse}>Meals</Link><InterfaceIcon name="arrow" /><span aria-current="page">{offer.meal.name}</span>
+      </nav>
+      <header className={offer.photo_url ? "meal-intro meal-intro-with-photo" : "meal-intro"}>
+        {offer.photo_url && <div className="meal-intro-photo"><OfferPhoto offer={offer} /></div>}
+        <div className="meal-intro-copy">
+          <h1>{offer.meal.name}</h1>
+          <p className="meal-kitchen"><Link href={`/kitchens/${offer.kitchen.id}`}>{offer.kitchen.name}</Link></p>
+          <p className="meal-locality"><InterfaceIcon name="pin" />{offer.kitchen.locality}</p>
+          <a className="meal-review-link" href="#meal-reviews">{count === null ? "See reviews" : count === 0 ? "No reviews yet" : `${count} ${count === 1 ? "review" : "reviews"}`}</a>
+        </div>
+      </header>
+
+      <div className="meal-page-grid">
+        <section className="meal-order" aria-labelledby="meal-order-heading">
+          <div className="meal-order-heading">
+            <h2 id="meal-order-heading">Preorder for pickup</h2>
+            <span className={canBook ? "meal-status meal-status-open" : "meal-status"}>{bookingStatus}</span>
+          </div>
+          <p className="meal-price">{totalPrice(offer)}{offer.total_paise !== null && <small> per serving</small>}</p>
+          {offer.price_paise !== null && <dl className="meal-price-breakdown">
+            <div><dt>Meal</dt><dd>{money.format(offer.price_paise / 100)}</dd></div>
+            <div><dt>Service fee</dt><dd>{money.format(offer.fee_paise / 100)}</dd></div>
+          </dl>}
+          {error && <p className="notice notice-error" role="alert">{error}</p>}
+          {canBook && <form action={selectMeal.bind(null, offer.id)}>
+            <label>Servings<input name="quantity" type="number" min={1} max={Math.min(20, offer.servings_remaining)} defaultValue={1} required /></label>
+            {replacing && <>
+              <input type="hidden" name="previous_offer" value={cartOffer} />
+              <label className="inline-check"><input type="checkbox" name="replace" value="yes" required /> Replace the meal in my cart</label>
+              <Link href="/cart">Review current cart</Link>
+            </>}
+            <SubmitButton>{replacing ? "Replace cart meal" : "Add to cart"}</SubmitButton>
+          </form>}
+          {canBook && !access && (
+            <><p>Sign in with your student account to request this meal.</p><BookingSignIn path={`/meals/${offer.id}`} /></>
+          )}
+          {canBook && access && (access.admin || access.kitchens.length > 0) && (
+            <p>Use a student account to request a meal. <Link href="/bookings">Switch accounts</Link></p>
+          )}
+          {canBook && access && !access.admin && !access.kitchens.length && offer.price_paise !== null && (
+            <form action={requestBooking.bind(null, offer.id, retryKey ?? randomUUID(), {
+              price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
+              start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at,
+            })}>
+              <label>Pickup name<input name="handoff_name" autoComplete="name" required maxLength={100} /></label>
+              <SubmitButton>Request booking</SubmitButton>
+            </form>
+          )}
+          {!canBook && <Link className="secondary-button meal-browse" href={browse}>Browse available meals</Link>}
+          {canBook && <p className="meal-order-note">Wait for the kitchen to confirm before heading to pickup.</p>}
+        </section>
+
+        <div className="meal-information">
+          <section className="meal-pickup" aria-labelledby="meal-pickup-heading">
+            <h2 id="meal-pickup-heading"><InterfaceIcon name="bag" />Pickup details</h2>
+            <dl>
+              <div><dt><InterfaceIcon name="pin" />Pickup point</dt><dd>{offer.pickup_location}</dd></div>
+              <div><dt><InterfaceIcon name="clock" />Pickup window</dt><dd>{pickupWindow}</dd></div>
+              <div><dt><InterfaceIcon name="orders" />Order by</dt><dd>{cutoff}</dd></div>
+            </dl>
+          </section>
+
+          <section className="meal-information-section" aria-labelledby="meal-contents-heading">
+            <h2 id="meal-contents-heading">About this meal</h2>
+            <p className="meal-description">{description || "The kitchen hasn’t added a description yet."}</p>
+            <dl className="meal-facts">
+              <div><dt>Portion</dt><dd>{offer.meal.portion}</dd></div>
+              <div><dt>Dietary information</dt><dd>{offer.meal.dietary_notes?.trim() || "Not provided"}</dd></div>
+              <div><dt>Allergens</dt><dd>{offer.meal.allergen_notes?.trim() || "Not provided"}</dd></div>
+            </dl>
+          </section>
+
+          <section id="meal-reviews" className="meal-information-section" aria-labelledby="meal-reviews-heading">
+            <h2 id="meal-reviews-heading">Meal reviews</h2>
+            {reviews === null ? <p>Reviews are temporarily unavailable.</p> : reviews.length === 0 ? <p>No reviews for this meal yet.</p>
+              : <div className="meal-review-list">
+                {reviews.map(review => <article key={review.id}><ReviewFeedback review={review} /></article>)}
+              </div>}
+          </section>
+
+          <details className="meal-cancellation">
+            <summary>Cancellation policy</summary>
+            <p>You can cancel a pending request while it’s active. For a confirmed booking, cancel online before {cutoff}. After that, use booking support.</p>
+          </details>
+          <div className="meal-links">
+            <Link href={compareUrl}>{alreadySelected || comparisonFull ? "View comparison" : "Add to comparison"}</Link>
+            {access && !savedMeal && <form action={toggleFavourite.bind(null, offer.id, false)}><SubmitButton className="secondary-button">Save favourite</SubmitButton></form>}
+            {savedMeal && <Link href="/favourites">View saved favourites</Link>}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

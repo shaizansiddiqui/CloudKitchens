@@ -1,1 +1,143 @@
-# CloudKitchens
+# Homefin
+
+Homefin is an AMU student meal pickup marketplace built with Next.js App Router, TypeScript, and Supabase. Students browse, compare, and preorder meals. Assigned kitchen staff manage meals, offers, and pickups, and marketplace admins approve offers, handle support, and control live booking.
+
+## Run locally
+
+Use Node.js 22 and npm. From the repository root, run:
+
+```sh
+npm ci
+cp -n .env.example .env.local
+```
+
+Start and seed the local database using the steps below. Copy the API URL and publishable key from `supabase status` into `.env.local`, then run `npm run dev` and open [http://localhost:3000](http://localhost:3000). Opening [/api/health](http://localhost:3000/api/health) should return HTTP 200 and `{"status":"ok"}`.
+
+## Verify changes
+
+```sh
+npm run lint
+npm run type-check
+npm run build
+```
+
+Run `npm run start` after the build to serve it locally. Stop the development server first if it is using port 3000.
+
+## Supabase credentials
+
+Use a separate Supabase instance for each environment. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` together using the URL and publishable key from that environment's instance.
+
+| Environment | Supabase instance | Where to set the values |
+| --- | --- | --- |
+| Development | Local Supabase or a dedicated development project | Ignored `.env.local` |
+| Staging | Dedicated staging project | Vercel Preview, scoped to the staging branch |
+| Production | Dedicated production project | Vercel Production only |
+
+Browser forms use Next.js server actions. The server calls Supabase Auth and PostgREST with the publishable key and, for signed-in requests, the user session token. Use synthetic data in development and staging. Keep actual environment files out of Git. The `NEXT_PUBLIC_` prefix makes values available to browser code, so use only the publishable key there. Store any future server-only credentials in the matching environment without the prefix. Redeploy after updating hosted values.
+
+[Supabase environment management](https://supabase.com/docs/guides/deployment) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+## Recreate the local database
+
+Install the Supabase CLI, a supported Docker runtime, and the PostgreSQL client (`psql`). Start Docker, then run these commands from the repository root:
+
+```sh
+supabase start
+supabase db reset --local
+psql --no-psqlrc --set ON_ERROR_STOP=1 \
+  'postgresql://postgres:postgres@127.0.0.1:54322/postgres' \
+  --file supabase/checks/access.sql \
+  --file supabase/checks/bookings.sql \
+  --file supabase/checks/booking-failures.sql \
+  --file supabase/checks/reviews-support-reporting.sql \
+  --file supabase/checks/production-catalogue.sql \
+  --file supabase/checks/marketplace-expansion.sql \
+  --file supabase/checks/pilot-controls.sql
+```
+
+The reset replaces the local database, applies the migrations, and loads synthetic data for Dodhpur and Sir Syed Nagar. Each successful check prints its result, including `Pilot controls checks passed` for the pilot configuration and booking-cap tests. The SQL checks simulate the database roles and Auth subjects for a signed-out visitor, two students, one staff member per kitchen, and an admin. Test changes roll back.
+
+Use the seed only in development and staging. Apply production migrations without it, and bootstrap the first admin by adding a verified Auth user's ID to `public.marketplace_admins` through a privileged database session.
+
+### Try catalogue publishing locally
+
+With the local Supabase URL and publishable key set in `.env.local`, open [the kitchen catalogue](http://localhost:3000/catalogue). The demo accounts below share the local-only password `CloudKitchens-demo-05`.
+
+| Account | Access |
+| --- | --- |
+| `staff-dodhpur@example.invalid` | Sample Dodhpur Kitchen |
+| `staff-sir-syed@example.invalid` | Sample Sir Syed Kitchen |
+| `admin@example.invalid` | Both kitchens and publication controls |
+| `student-a@example.invalid` | Own bookings, eligible reviews, and booking support |
+| `student-b@example.invalid` | Separate student bookings and access checks |
+
+After signing in as staff, open **Meals & offers**. Edit and submit a seeded draft, or select **Create offer** to schedule a meal from the catalogue. Sign in as the admin and open **Offer approvals** to review and publish the submission. Open **View public offer** to check the student view. Hide the offer from its review page and reopen the same public link to confirm that it displays **Offer unavailable**. Seeded pickup windows use the day after the database reset.
+
+Offer service dates use `Asia/Kolkata`. Pickup windows and cutoffs are stored as timestamps with time zone. Prices and fees use integer paise, and a missing meal price yields an unknown total. Booking rows store their own price and pickup details so those terms survive offer edits.
+
+Row-level security limits booking and history reads to the owning student, assigned kitchen staff, and admins. Support cases are admin-only. Staff can submit their own kitchens' drafts for admin publication. Public review results omit booking IDs and student details. Booking and history writes go through the transactional workflow.
+
+### Try booking locally
+
+Use the admin account above to select **Open booking** in Marketplace admin and confirm it. Open a published meal and sign in as `student-a@example.invalid` or `student-b@example.invalid` with the same demo password. Review the price and pickup details, enter a pickup name, and request a booking. Open **My bookings** to see status and history. Sign in as the assigned staff member and open **Kitchen order queue** to confirm or reject the request, mark a confirmed order ready, and record collection.
+
+Live booking starts paused. The database migration uses Supabase's `pg_cron` extension to release overdue request holds every minute. The default response window is 30 minutes, capped at pickup start. Use the **Response window** field in Marketplace admin to configure the window for future requests. Students can review eligible collected meals and send requests from **Get help with this booking**. Marketplace admins can open or resolve cases from **Support cases** and view booking events over the last 7 days, 30 days, or all time in Asia/Kolkata.
+
+### Verify concurrent booking and scheduled expiry
+
+Run this check on a seeded local Supabase instance with no other test traffic. Use the local publishable or anon key printed by `supabase status`.
+
+```sh
+LOCAL_SUPABASE_KEY='<local publishable or anon key>' node supabase/checks/booking-race.mjs
+```
+
+The check signs in as both seeded students, submits two booking requests in parallel for one serving, then retries the winner. It waits for `pg_cron` to expire the request and verifies that another scheduled run leaves stock unchanged. The check temporarily opens booking, uses a one-minute response window, and restores the settings and removes the synthetic offer on exit.
+
+## Account verification and recovery
+
+Local signup and password recovery use email codes. Get the verification or reset code from [local Mailpit](http://127.0.0.1:54324) and enter it on the account page. Restart the local Supabase stack after changing the Auth templates in `supabase/config.toml`.
+
+In staging and production, set the Supabase Auth Site URL to that environment’s HTTPS origin, enable email signups and confirmations, and configure SMTP. Copy the confirmation and recovery templates from `supabase/templates/` into the corresponding Auth email templates. Both templates include the code students enter on the site. Verify signup, email confirmation, and password reset using addresses you control before inviting students. [Supabase Auth email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+
+Apply migrations to the dedicated staging instance before loading synthetic fixtures. Test publication, booking and pickup, support, and role isolation in staging before promoting a release.
+
+## Production catalogue
+
+Use a dedicated Supabase database and a hosting scope eligible for commercial use. Apply the migrations without running the seed. Add the public Supabase URL and publishable key to the production hosting environment, and keep database credentials outside the app. After creating and verifying the first Auth account, grant it admin access in a privileged SQL session. Substitute its exact Auth user UUID.
+
+```sql
+insert into public.marketplace_admins (user_id)
+select id from auth.users
+where id = '<verified-auth-user-id>'::uuid and email_confirmed_at is not null;
+```
+
+Before creating offers, run the following in the production database as its owner.
+
+```sql
+update public.marketplace_settings
+set live_booking_enabled = false, require_publishable_offer_details = true
+where singleton;
+```
+
+Add the confirmed kitchens, meals, and current dinner offers in the catalogue. Use public HTTPS URLs for approved photos. Submit each offer for approval, then publish it as an admin. Verify that edits show up in public browsing and comparison and that hiding an offer removes it from the catalogue and its direct meal URL.
+
+Point the approved domain at the production deployment and verify HTTPS. Monitor `/api/health` for database readiness and use hosting runtime error logs to investigate failures. Confirm the backup schedule and test a restore before launch. Cover approved photo files in the backup plan if they are stored separately from the database.
+
+[Supabase local setup](https://supabase.com/docs/guides/local-development) · [Database reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
+
+
+## Marketplace expansion
+
+See [Marketplace operations](docs/marketplace.md) for feature flags, database relationships, API entry points, verification and launch requirements. Run the provider signature tests with `node --test tests/payments.test.mjs`.
+
+### Phone and social sign-in
+
+Enable Phone in Supabase Auth and configure an SMS provider to send one-time codes.
+Enable Google, Facebook, and Apple individually in Supabase Auth and enter each
+provider's credentials there. Register the Supabase callback URL shown in each
+provider's settings with the corresponding provider.
+
+Set `AUTH_APP_URL` to the canonical Homefin origin and add
+`<AUTH_APP_URL>/auth/callback` to the Supabase Auth redirect allowlist. For local
+development, use `http://localhost:3000/auth/callback` when the app runs on port 3000.
+Keep provider credentials in Supabase, outside the application environment.
