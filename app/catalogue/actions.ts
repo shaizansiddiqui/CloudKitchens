@@ -1,5 +1,7 @@
 "use server";
 
+import { authAttempt } from "../auth/rate-limit";
+import { approvedPhotoUrl } from "./photo-url";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -62,18 +64,8 @@ function offerDetails(data: FormData) {
     throw new FormError("Enter a valid whole-number capacity.");
   }
   const photo = value(data, "photo_url", false);
-  let photo_url: string | null = null;
-  if (photo) {
-    try {
-      const url = new URL(photo);
-      if (url.protocol !== "https:" || url.username || url.password || url.hash || url.href.length > 2048) {
-        throw new Error("Invalid photo URL");
-      }
-      photo_url = url.href;
-    } catch {
-      throw new FormError("Enter a public HTTPS link to the approved photo.");
-    }
-  }
+  const photo_url = photo ? approvedPhotoUrl(photo) : null;
+  if (photo && !photo_url) throw new FormError("Use an HTTPS photo URL from approved storage.");
   return {
     service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity, photo_url,
     pickup_location: value(data, "pickup_location"),
@@ -95,14 +87,21 @@ export async function signIn(data: FormData) {
   try {
     const password = data.get("password");
     if (typeof password !== "string" || !password) throw new FormError("Enter your email and password.");
+    const email = value(data, "email");
+    await authAttempt("password", email.toLowerCase());
     const session = await supabase<Session>("/auth/v1/token?grant_type=password", undefined, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: value(data, "email"), password }),
+      body: JSON.stringify({ email, password }),
     });
     await saveSession(session);
   } catch (error) {
+    if (error instanceof SupabaseError && error.code === "email_not_confirmed") {
+      const message = "Enter the code from your confirmation email or request a new one.";
+      redirect(accountUrl("verify", destination) + "&error=" + encodeURIComponent(message));
+    }
     const message = error instanceof FormError ? error.message
+      : error instanceof SupabaseError && error.status === 429 ? "Too many attempts. Wait a few minutes and try again."
       : error instanceof SupabaseError && [400, 401].includes(error.status)
         ? "Check your email and password and try again." : "Sign-in is unavailable. Try again shortly.";
     const retry = data.get("retry_at") === "auth" ? accountUrl("signin", destination) + "&" : destination + "?";
@@ -112,7 +111,15 @@ export async function signIn(data: FormData) {
 }
 
 export async function signOut() {
-  (await cookies()).delete(sessionCookie);
+  const jar = await cookies();
+  const token = jar.get(sessionCookie)?.value;
+  jar.delete(sessionCookie);
+  if (token) {
+    await supabase("/auth/v1/logout?scope=local", token, {
+      method: "POST",
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => {});
+  }
   redirect("/");
 }
 
@@ -199,7 +206,7 @@ export async function manageCatalogue(data: FormData) {
           const [pending] = await supabase<{
             photo_url: string | null; price_paise: number | null; pickup_location: string;
           }[]>(`/rest/v1/daily_offers?select=photo_url,price_paise,pickup_location${target}`, access.token);
-          if (pending && (!pending.photo_url || pending.price_paise === null || !pending.pickup_location.trim())) {
+          if (pending && (!pending.photo_url || !approvedPhotoUrl(pending.photo_url) || pending.price_paise === null || !pending.pickup_location.trim())) {
             throw new FormError("Add the approved photo, meal price, and pickup details before publishing.");
           }
         }

@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { requestBooking } from "../../bookings/actions";
 import { BookingSignIn } from "../../bookings/views";
 import { catalogueAccess, configured, money, pickupDate, supabase } from "../../catalogue/data";
+import { approvedPhotoUrl } from "../../catalogue/photo-url";
 import { OfferPhoto, totalPrice } from "../../catalogue/offer-details";
 import { reviewSelect, type Review } from "../../reviews/data";
 import { SubmitButton } from "../../submit-button";
@@ -82,6 +83,7 @@ export default async function MealPage({ params, searchParams }: {
   const canBook = bookingOpen && offer.servings_remaining > 0
     && Date.parse(offer.booking_cutoff_at) > now && offer.price_paise !== null;
 
+  const hasApprovedPhoto = offer.photo_url !== null && Boolean(approvedPhotoUrl(offer.photo_url));
   const cutoff = pickupDate.format(new Date(offer.booking_cutoff_at)) + " IST";
   const pickupWindow = pickupDate.formatRange(new Date(offer.pickup_starts_at), new Date(offer.pickup_ends_at)) + " IST";
   const count = reviewCount(offer);
@@ -99,8 +101,8 @@ export default async function MealPage({ params, searchParams }: {
       <nav className="meal-breadcrumb" aria-label="Meal navigation">
         <Link href={browse}>Meals</Link><InterfaceIcon name="arrow" /><span aria-current="page">{offer.meal.name}</span>
       </nav>
-      <header className={offer.photo_url ? "meal-intro meal-intro-with-photo" : "meal-intro"}>
-        {offer.photo_url && <div className="meal-intro-photo"><OfferPhoto offer={offer} /></div>}
+      <header className={hasApprovedPhoto ? "meal-intro meal-intro-with-photo" : "meal-intro"}>
+        {hasApprovedPhoto && <div className="meal-intro-photo"><OfferPhoto offer={offer} /></div>}
         <div className="meal-intro-copy">
           <h1>{offer.meal.name}</h1>
           <p className="meal-kitchen"><Link href={`/kitchens/${offer.kitchen.id}`}>{offer.kitchen.name}</Link></p>

@@ -151,11 +151,29 @@
 .campus-hero-copy > p { max-width: 48ch; }
 .campus-hero-place {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 8px;
   color: var(--campus-sand);
   font-size: .875rem;
   font-weight: 700;
+}
+
+.campus-hero-place :is(button, a) {
+  border: 0;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--campus-ivory);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.campus-home .campus-hero-place a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--campus-ivory);
 }
 
 .campus-search {
@@ -317,7 +335,11 @@
 .campus-partner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; padding: clamp(24px, 4vw, 40px); border: 1px solid var(--stone); border-radius: var(--radius-card); }
 .campus-partner p { max-width: 60ch; }
 .campus-home .campus-hero :focus-visible { outline-color: #f5dca2; }
-.campus-home .campus-search :focus-visible { outline-color: var(--campus-maroon); }
+.campus-search-field:focus-within {
+  outline: 3px solid var(--campus-maroon);
+  outline-offset: -3px;
+}
+.campus-search-field :is(input, select):focus-visible { outline: none; }
 
 @media (min-width: 60rem) {
   .campus-nav { display: flex; align-items: center; gap: 3px; }
@@ -451,7 +473,7 @@ h1, h2, h3 {
   background: rgb(255 255 255 / 16%);
 }
 
-.hero-lens.is-visible { visibility: visible; }
+.hero-lens.is-visible { visibility: visible; clip-path: circle(50%); }
 
 .hero-lens::after {
   content: "";
@@ -466,7 +488,8 @@ h1, h2, h3 {
 }
 
 .hero-lens-definitions { position: absolute; }
-.hero-lens-optics { position: absolute; inset: 0; overflow: hidden; }
+/* Refraction samples past the visible rim. The outer lens clips the result. */
+.hero-lens-optics { position: absolute; inset: -24px; overflow: hidden; }
 .hero-lens-optics .hero-lens-sample {
   position: absolute;
   inset: 0 auto auto 0;

@@ -12,7 +12,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   ]) : null;
   return <main className="narrow-page"><header className="marketplace-heading"><h1>Your profile</h1></header><FormFeedback {...await searchParams} />
     <nav className="category-links quick-links" aria-label="Your marketplace activity">
-      <Link href="/bookings">My bookings</Link><Link href="/favourites">Favourites</Link><Link href="/cart">Cart</Link><Link href="/help">Help &amp; support</Link>
+      <Link href="/bookings">My bookings</Link><Link href="/favourites">Favourites</Link><Link href="/cart">Cart</Link><Link href="/help">Help &amp; support</Link>{access && <Link href="/auth/mfa">Authenticator verification</Link>}
     </nav>
     {!data ? <Link className="primary-link" href="/sign-in?next=/profile">Sign in</Link> : <>
       <form className="card" action={saveProfile}><label>Display name<input name="display_name" autoComplete="name" required maxLength={100} defaultValue={data[0][0]?.display_name} /></label><SubmitButton>Save profile</SubmitButton></form>

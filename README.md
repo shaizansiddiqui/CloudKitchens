@@ -141,3 +141,11 @@ Set `AUTH_APP_URL` to the canonical Homefin origin and add
 `<AUTH_APP_URL>/auth/callback` to the Supabase Auth redirect allowlist. For local
 development, use `http://localhost:3000/auth/callback` when the app runs on port 3000.
 Keep provider credentials in Supabase, outside the application environment.
+
+### Production security rollout
+
+- Configure a dedicated Upstash Redis instance for authentication throttling. Set the four server-only auth rate-limit variables in `.env.example`. Use a trusted hosting header containing a single client IP which the hosting edge strips and overwrites. Password, account email, SMS, and authenticator actions fail closed in production if throttling is unavailable. Keep Supabase Auth's own rate limits enabled because clients can also reach the provider directly.
+- Apply the booking and MFA migrations, then have current administrators and kitchen staff enroll and verify a TOTP authenticator from **Profile → Authenticator verification**. Rehearse recovery with a separate administrator before enabling enforcement. From the production database administrator console, enable it with `update private.security_settings set require_privileged_mfa = true where singleton;`. Confirm AAL1 is denied and AAL2 can operate the workspace. The migration leaves enforcement off during enrollment.
+- Use approved offer photos from public Supabase Storage or configure explicit controlled HTTPS origins in `OFFER_PHOTO_ORIGINS`. Existing photos on other hosts will be hidden until migrated or their host is approved.
+- Verify production JWT signing-key rotation and use a short access-token expiry. The app revokes the current Supabase session on sign-out, and previously issued access tokens expire according to the provider configuration. Confirm auth redirect origins and effective CORS and response headers on the deployed host.
+- Keep `supabase/seed.sql` out of production. Check for demo identities and verify provider password hashing, OTP rate limits, audit-log redaction, and key rotation in the deployed project. There is no active payment webhook in this checkout.

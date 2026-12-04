@@ -12,7 +12,7 @@ const LocationContext = createContext<{
   refresh: () => void;
 } | null>(null);
 
-function getCurrentLocation(): Promise<LocationResult> {
+export function getCurrentLocation(): Promise<LocationResult> {
   if (!window.isSecureContext || !navigator.geolocation) {
     return Promise.resolve({ status: "unsupported" });
   }

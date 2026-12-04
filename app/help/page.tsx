@@ -9,6 +9,14 @@ export default function HelpPage() {
       <h1>Help &amp; support</h1>
       <p>For a pickup delay, cancellation, or another booking issue, open the booking and select <strong>Get help with this booking</strong>. Marketplace support receives the request with the booking attached.</p>
       <p className="guide-action"><Link className="primary-link" href="/bookings">Open My bookings</Link></p>
+      <section className="card" id="contact" aria-labelledby="contact-heading">
+        <h2 id="contact-heading">Contact us</h2>
+        <dl className="offer-details">
+          <div><dt>Mobile</dt><dd><a href="tel:+917895343834">+91 78953 43834</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:mehmannawazi4u@gmail.com">mehmannawazi4u@gmail.com</a></dd></div>
+          <div><dt>Address</dt><dd>Hamdard Nagar B Jamalpur, Aligarh</dd></div>
+        </dl>
+      </section>
       <section className="help-questions" aria-labelledby="help-questions">
         <h2 id="help-questions">Common questions</h2>
         <details><summary>Is my dinner confirmed?</summary><p>A requested booking is waiting for the kitchen. Check My bookings for confirmation and your response deadline.</p></details>

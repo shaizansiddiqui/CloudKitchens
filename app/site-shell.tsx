@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { InterfaceIcon } from "./interface-icon";
@@ -18,8 +19,7 @@ function HomefinWordmark() {
   );
 }
 
-export async function SiteHeader() {
-  const access = await catalogueAccess().catch(() => null);
+function SiteHeaderFrame({ account, menuAccount }: { account: ReactNode; menuAccount?: ReactNode }) {
   const pages = <>
     <SectionLink href="/">Home</SectionLink>
     <SectionLink href="/explore">Meals</SectionLink>
@@ -27,12 +27,6 @@ export async function SiteHeader() {
     <SectionLink href="/tiffin">Tiffin Plans</SectionLink>
     <SectionLink href="/how-it-works">How pickup works</SectionLink>
     <SectionLink href="/partner">Become a partner</SectionLink>
-  </>;
-  const account = <>
-    <SectionLink className="account-link" href={access ? "/profile" : "/sign-in"}>{access ? "Profile" : "Sign in"}</SectionLink>
-    {access?.admin && <Link href="/admin">Admin</Link>}
-    {!!access?.kitchens.length && <Link href="/kitchen">Kitchen dashboard</Link>}
-    {access && <form action={signOut}><SubmitButton className="secondary-button">Sign out</SubmitButton></form>}
   </>;
   return (
     <>
@@ -44,12 +38,27 @@ export async function SiteHeader() {
             <SectionLink className="cart-link" href="/cart"><InterfaceIcon name="bag" />Cart</SectionLink>
             {account}
           </div>
-          <MobileMenu>{pages}<SectionLink href="/bookings">My bookings</SectionLink><SectionLink href="/favourites">Favourites</SectionLink>{account}</MobileMenu>
+          <MobileMenu>{pages}<SectionLink href="/bookings">My bookings</SectionLink><SectionLink href="/favourites">Favourites</SectionLink>{menuAccount}</MobileMenu>
         </div>
       </header>
       <MobileMarketNav />
     </>
   );
+}
+
+export async function SiteHeader() {
+  const access = await catalogueAccess().catch(() => null);
+  const account = <>
+    <SectionLink className="account-link" href={access ? "/profile" : "/sign-in"}>{access ? "Profile" : "Sign in"}</SectionLink>
+    {access?.admin && <Link href="/admin">Admin</Link>}
+    {!!access?.kitchens.length && <Link href="/kitchen">Kitchen dashboard</Link>}
+    {access && <form action={signOut}><SubmitButton className="secondary-button">Sign out</SubmitButton></form>}
+  </>;
+  return <SiteHeaderFrame account={account} menuAccount={account} />;
+}
+
+export function SiteHeaderLoading() {
+  return <SiteHeaderFrame account={<span className="header-account-skeleton" aria-hidden="true" />} />;
 }
 
 export function SiteFooter() {
@@ -60,7 +69,7 @@ export function SiteFooter() {
         <nav className="site-footer-links" aria-label="Footer navigation">
           <div><strong>Campus</strong><Link href="/about">About</Link><Link href="/how-it-works">How it works</Link><Link href="/partner">Kitchen partnership</Link></div>
           <div><strong>Your meals</strong><Link href="/explore">Explore meals</Link><Link href="/tiffin">Tiffin plans</Link><Link href="/bookings">Orders</Link><Link href="/favourites">Favourites</Link></div>
-          <div><strong>Support</strong><Link href="/help">Help &amp; support</Link><Link href="/food-safety">Food safety</Link><Link href="/cancellations">Cancellations</Link></div>
+          <div><strong>Support</strong><Link href="/help">Help &amp; support</Link><Link href="/help#contact">Contact us</Link><Link href="/food-safety">Food safety</Link><Link href="/cancellations">Cancellations</Link></div>
           <div><strong>Policies</strong><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
         </nav>
       </div>

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { SiteFooter, SiteHeader } from "./site-shell";
+import { Suspense, type ReactNode } from "react";
+import { SiteFooter, SiteHeader, SiteHeaderLoading } from "./site-shell";
 import "./globals.css";
 import "./interface.css";
 import "./campus.css";
+import "./page-skeleton.css";
 import { CustomerLocationProvider } from "./kitchens/customer-location";
 import { brand } from "./marketplace";
 
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <a className="skip-link" href="#page-content">Skip to content</a>
         <CustomerLocationProvider>
-          <SiteHeader />
+          <Suspense fallback={<SiteHeaderLoading />}><SiteHeader /></Suspense>
           <div className="site-content" id="page-content" tabIndex={-1}>{children}</div>
           <SiteFooter />
         </CustomerLocationProvider>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { configured } from "./catalogue/data";
+import { HeroLocation } from "./hero-location";
 import { HeroLens } from "./hero-lens";
 import { NearbyKitchens } from "./kitchens/nearby-kitchens";
 import { InterfaceIcon } from "./interface-icon";
@@ -35,7 +36,7 @@ export default async function HomePage() {
         <Image src="/campus/bab-e-syed-hd.webp" alt="" fill preload unoptimized sizes="100vw" className="campus-gate" />
         <div className="campus-container campus-hero-layout">
           <div className="campus-hero-copy">
-            <p className="campus-hero-place"><InterfaceIcon name="pin" /> AMU campus, Aligarh</p>
+            <HeroLocation />
             <h1 id="hero-heading">Ghar ka swaad,<br /> campus ke paas</h1>
             <p>Home-style dinners from local kitchens, ready for pickup near AMU</p>
             <p className="campus-urdu" lang="ur" dir="rtl">گھر کا کھانا · علی گڑھ کی تہذیب و روایت</p>

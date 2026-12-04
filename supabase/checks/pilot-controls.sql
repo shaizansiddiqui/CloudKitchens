@@ -18,7 +18,9 @@ begin
   select * into strict second_offer from public.daily_offers where id = '00000000-0000-4000-8000-000000000402';
   pickup_day := first_offer.service_date;
   select count(*) + 1 into daily_limit from public.bookings
-    where (pickup_starts_at at time zone 'Asia/Kolkata')::date = pickup_day;
+    where (pickup_starts_at at time zone 'Asia/Kolkata')::date = pickup_day
+      and (status in ('confirmed', 'ready', 'collected')
+        or (status = 'requested' and response_deadline_at > clock_timestamp()));
 
   perform set_config('request.jwt.claim.sub', student::text, true);
   set local role authenticated;

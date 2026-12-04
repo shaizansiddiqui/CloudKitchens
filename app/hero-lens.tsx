@@ -5,6 +5,7 @@ import { useEffect, useId, useRef } from "react";
 const magnification = 1.19;
 const distortion = 24;
 const lag = 95;
+const interactive = "a[href], button, input, select, textarea, label, summary";
 
 function displacementMap() {
   const canvas = document.createElement("canvas");
@@ -50,6 +51,7 @@ export function HeroLens() {
     let animation = 0;
     let lastTime = 0;
     let radius = 0;
+    let sampleCenter = 0;
     let x = 0;
     let y = 0;
     let targetX = 0;
@@ -70,7 +72,7 @@ export function HeroLens() {
 
       lens!.style.transform = `translate3d(${x - radius}px, ${y - radius}px, 0)`;
       if (sample) {
-        sample.style.transform = `translate3d(${radius - x * magnification}px, ${radius - y * magnification}px, 0) scale(${magnification})`;
+        sample.style.transform = `translate3d(${sampleCenter - x * magnification}px, ${sampleCenter - y * magnification}px, 0) scale(${magnification})`;
       }
       if (moving) animation = requestAnimationFrame(draw);
     }
@@ -87,6 +89,10 @@ export function HeroLens() {
 
     function move(event: PointerEvent) {
       if (!enabled.matches || event.pointerType !== "mouse") return;
+      if (event.target instanceof Element && event.target.closest(interactive)) {
+        if (active) hide();
+        return;
+      }
 
       const bounds = hero!.getBoundingClientRect();
       targetX = event.clientX - bounds.left;
@@ -95,6 +101,7 @@ export function HeroLens() {
       if (!active) {
         active = true;
         radius = lens!.offsetWidth / 2;
+        sampleCenter = view!.offsetWidth / 2;
         x = targetX;
         y = targetY;
 

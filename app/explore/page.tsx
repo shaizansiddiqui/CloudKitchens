@@ -24,6 +24,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const available = read("available") === "yes";
   const minimum = read("min");
   const minimumPaise = /^\d+(\.\d{1,2})?$/.test(minimum) ? Math.round(Number(minimum) * 100) : null;
+  const priceRangeInvalid = minimumPaise !== null && budgetPaise !== null && minimumPaise > budgetPaise;
   const requested = [...new Set(read("compare").toLowerCase().split(",").filter(isOfferId))].slice(0, 3);
   const loaded = configured() ? await Promise.all([loadPublicOffers(), liveBookingEnabled()]).catch(() => null) : null;
   const { offers, now } = loaded?.[0] ?? { offers: [], now: 0 };
@@ -44,7 +45,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       && terms.every(term => searchable.includes(term))
       && (!available || (bookingOpen && offer.price_paise !== null && offer.servings_remaining > 0 && Date.parse(offer.booking_cutoff_at) > now))
       && (!minimum || (minimumPaise !== null && offer.total_paise !== null && offer.total_paise >= minimumPaise))
-      && (!locality || offer.kitchen.locality === locality)
+      && (!locality || offer.kitchen.locality.trim().toLowerCase() === locality.toLowerCase())
       && (!budget || (budgetPaise !== null && offer.total_paise !== null && offer.total_paise <= budgetPaise));
   });
 
@@ -86,7 +87,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           href={browseUrl(requested, "", true, { budget: budget === String(limit) ? "" : String(limit) })}>Up to ₹{limit}</Link>)}
       </nav>
 
-      <details className="discovery-filters">
+      <details className="discovery-filters" open={priceRangeInvalid || undefined}>
         <summary>More filters</summary>
         <form key={JSON.stringify([query, locality, date, diet, budget])} className="filters card" action="/explore" method="get" aria-label="Filter meals">
           {query && <input type="hidden" name="q" value={query} />}
@@ -103,7 +104,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
             {diets.map(value => <option key={value}>{value}</option>)}
           </select></label>}
           <label>Max total price (₹)<input type="number" name="budget" min="0" step="0.01" defaultValue={budget} /></label>
-          <label>Min total price (₹)<input type="number" name="min" min="0" step="0.01" defaultValue={minimum} /></label>
+          <label>Min total price (₹)<input type="number" name="min" min="0" step="0.01" defaultValue={minimum} aria-invalid={priceRangeInvalid || undefined} aria-describedby={priceRangeInvalid ? "price-range-error" : undefined} /></label>
+          {priceRangeInvalid && <p id="price-range-error" className="notice notice-error" role="alert">Minimum price must be less than or equal to maximum price.</p>}
           <label>Availability<select name="available" defaultValue={available ? "yes" : ""}><option value="">All listed meals</option><option value="yes">Open for requests</option></select></label>
           <label>Sort by<select name="sort" defaultValue={sort}><option value="">Earliest pickup</option><option value="price">Lowest total price</option></select></label>
           {requested.length > 0 && <input type="hidden" name="compare" value={requested.join(",")} />}
@@ -140,10 +142,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
               </td>)}</tr>
             </tbody>)}
           </table>}
-          <p><Link href="#current-offers">Browse current meals</Link></p>
+          {!priceRangeInvalid && <p><Link href="#current-offers">Browse current meals</Link></p>}
         </section>}
 
-        <section aria-labelledby="current-offers">
+        {!priceRangeInvalid && <section aria-labelledby="current-offers">
           <h2 id="current-offers">{results.length} {results.length === 1 ? "meal" : "meals"} {filtered ? "found" : "listed"}</h2>
           {!selection.length && results.length > 0 && <p>Select two or three meals to compare price and pickup.</p>}
           {selection.length >= 2 && <p><Link href="#compare">View comparison ({selection.length})</Link></p>}
@@ -163,7 +165,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
                 </Link>}
               </MealCard>;
             })}</div>}
-        </section>
+        </section>}
       </>}
     </main>
   );

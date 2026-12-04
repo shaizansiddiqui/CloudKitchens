@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { authAttempt } from "./rate-limit";
 import { oauthCookie, oauthProviders } from "./oauth";
 import { redirect } from "next/navigation";
 import { configured, SupabaseError, supabase } from "../catalogue/data";
@@ -14,15 +15,16 @@ function authRequest<T>(path: string, body: object, method = "POST", token?: str
   });
 }
 
-export async function manageAccount(mode: string, _previous: { email: string; error: string }, data: FormData) {
-  if (!["signup", "verify", "recover", "reset", "resend"].includes(mode)) redirect("/auth");
+export async function manageAccount(data: FormData) {
+  const mode = data.get("mode");
+  if (typeof mode !== "string" || !["signup", "verify", "recover", "reset", "resend"].includes(mode)) redirect("/auth");
   const destination = authDestination(data.get("next"));
   const email = String(data.get("email") ?? "").trim();
   const password = String(data.get("password") ?? "");
   const code = String(data.get("code") ?? "").trim();
   const passwordRequired = mode === "signup" || mode === "reset";
   const codeRequired = mode === "verify" || mode === "reset";
-  const failure = (error: string) => ({ error, email: email.slice(0, 254) });
+  const failure = (error: string) => redirect(accountUrl(mode, destination) + "&error=" + encodeURIComponent(error));
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return failure("Enter a valid email address.");
@@ -40,6 +42,7 @@ export async function manageAccount(mode: string, _previous: { email: string; er
 
   let session: Session | undefined;
   try {
+    await authAttempt(codeRequired ? "verify" : "delivery", email.toLowerCase());
     if (mode === "signup") {
       const result = await authRequest<Partial<Session>>("signup", { email, password });
       if (result.access_token && result.expires_in) {
@@ -64,6 +67,9 @@ export async function manageAccount(mode: string, _previous: { email: string; er
     if (error.status === 429) return failure("Too many attempts. Wait a few minutes and try again.");
     if (error.code === "email_address_not_authorized") {
       return failure("This environment cannot send email to that address.");
+    }
+    if (codeRequired && error.code === "otp_expired") {
+      return failure("This email code is invalid or expired. Request a new code and enter the latest one.");
     }
     if (mode === "signup" && (error.code === "signup_disabled" || error.code === "email_provider_disabled")) {
       return failure("Email signup is currently unavailable.");
@@ -126,6 +132,7 @@ export async function phoneSignIn(destination: string, previous: PhoneState, dat
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) return failure("Enter a 10-digit Indian mobile number or include your country code.");
   if (intent !== "verify") {
     try {
+      await authAttempt("delivery", phone);
       await authRequest("otp", { phone, channel: "sms", create_user: true });
       return { phone, sent: true, error: "" };
     } catch (error) {
@@ -138,6 +145,7 @@ export async function phoneSignIn(destination: string, previous: PhoneState, dat
   const code = String(data.get("code") ?? "").trim();
   if (!/^\d{6,10}$/.test(code)) return failure("Enter the code from your text message.");
   try {
+    await authAttempt("verify", phone);
     const session = await authRequest<Session>("verify", { phone, token: code, type: "sms" });
     await saveSession(session);
   } catch (error) {

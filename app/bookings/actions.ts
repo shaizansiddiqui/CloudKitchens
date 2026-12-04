@@ -19,6 +19,7 @@ async function bookingRpc<T = BookingResult>(name: string, token: string, body: 
     if (error instanceof SupabaseError) {
       if (error.code === "CK001") return { error: "This offer is outside the current pilot." };
       if (error.code === "CK002") return { error: "The pickup day has reached its pilot order limit." };
+      if (error.code === "CK004") return { error: "You can book up to 3 orders and 20 servings per pickup day." };
     }
     return { error: "The request could not be completed. Try again." };
   }

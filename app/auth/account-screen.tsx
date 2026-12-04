@@ -34,6 +34,8 @@ export function AccountScreen({ params }: { params: AccountParams }) {
   const owner = kitchenDestination(destination);
   const mode = params.mode && Object.hasOwn(modes, params.mode) ? params.mode as keyof typeof modes : null;
   const phone = params.mode === "phone";
+  const localAuth = process.env.NODE_ENV === "development"
+    && /^http:\/\/(127\.0\.0\.1|localhost):54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
   const title = phone ? "Sign in with your mobile number" : mode === "signup" && owner ? "Create a kitchen owner account" : mode ? modes[mode].title : "Welcome back";
 
   return (
@@ -72,6 +74,7 @@ export function AccountScreen({ params }: { params: AccountParams }) {
           {params.error && <p className="notice notice-error" role="alert">{params.error}</p>}
           {params.sent === "1" && <p className="notice" role="status">
             {mode === "reset" ? "If the address has an account, check your inbox for a reset code." : "Check your inbox for your verification code."}
+            {localAuth && <> <a href="http://127.0.0.1:54324/" target="_blank" rel="noreferrer">Open local Mailpit</a>.</>}
           </p>}
 
           {!phone && (!mode || mode === "signup") && <>

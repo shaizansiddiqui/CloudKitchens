@@ -44,7 +44,7 @@
     visibility: hidden;
     background: rgb(255 255 255 / 16%);
   }
-  .lens.is-visible { visibility: visible; }
+  .lens.is-visible { visibility: visible; clip-path: circle(50%); }
   .lens::after {
     content: "";
     position: absolute;
@@ -56,7 +56,8 @@
                 inset -1px 0 2px rgb(103 222 255 / 52%),
                 inset 0 -1px 3px rgb(181 236 143 / 34%);
   }
-  .optics { position: absolute; inset: 0; overflow: hidden; }
+  /* Keep a sampling margin behind the circular rim. */
+  .optics { position: absolute; inset: -24px; overflow: hidden; }
   .optics.is-refracting { filter: url(#refraction); }
   .sample { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
   .filter-defs { position: absolute; width: 0; height: 0; }
@@ -108,6 +109,7 @@
   let sample;
   let opticsAttempted = false;
   let radius = 0;
+  let sampleCenter = 0;
   let targetX = 0;
   let targetY = 0;
   let x = 0;
@@ -166,6 +168,7 @@
 
   function measure() {
     radius = lens.offsetWidth / 2;
+    sampleCenter = optics.offsetWidth / 2;
     if (sample) sample.style.width = scene.clientWidth + "px";
   }
 
@@ -184,8 +187,8 @@
     }
     lens.style.transform = `translate3d(${x - radius}px, ${y - radius}px, 0)`;
     if (sample) {
-      const left = radius - (x + scrollX) * magnification;
-      const top = radius - (y + scrollY) * magnification;
+      const left = sampleCenter - (x + scrollX) * magnification;
+      const top = sampleCenter - (y + scrollY) * magnification;
       sample.style.transform = `translate3d(${left}px, ${top}px, 0) scale(${magnification})`;
     }
     if (moving) queueFrame();

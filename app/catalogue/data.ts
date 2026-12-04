@@ -35,7 +35,9 @@ export async function supabase<T>(path: string, token?: string, init?: RequestIn
         endpoint: path.split("?")[0], status: response.status,
       });
     }
-    throw new SupabaseError(response.status, error?.code);
+    const code = typeof error?.error_code === "string" ? error.error_code
+      : typeof error?.code === "string" ? error.code : undefined;
+    throw new SupabaseError(response.status, code);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

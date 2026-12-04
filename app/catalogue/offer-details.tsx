@@ -1,3 +1,4 @@
+import { approvedPhotoUrl } from "./photo-url";
 import Image from "next/image";
 import { money, type Offer, pickupDate, pickupTime } from "./data";
 
@@ -51,10 +52,11 @@ export function OfferDetails({ offer, now, reviewCount, bookingOpen }: { offer: 
 
 
 export function OfferPhoto({ offer }: { offer: Offer }) {
-  if (!offer.photo_url) return null;
+  const photo = offer.photo_url && approvedPhotoUrl(offer.photo_url);
+  if (!photo) return null;
   return (
     <Image
-      className="offer-photo" src={offer.photo_url} alt={offer.meal.name}
+      className="offer-photo" src={photo} alt={offer.meal.name}
       width={800} height={480} unoptimized referrerPolicy="no-referrer"
     />
   );

@@ -39,6 +39,8 @@ export function CampusNav() {
   return (
     <nav aria-label="Main navigation" className="campus-nav">
       {sections.map(([href, title]) => <SectionLink key={href} href={href}>{title}</SectionLink>)}
+      <SectionLink href="/bookings">Orders</SectionLink>
+      <SectionLink href="/favourites">Favourites</SectionLink>
     </nav>
   );
 }

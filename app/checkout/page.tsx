@@ -6,6 +6,7 @@ import { catalogueAccess, money, pickupDate, pickupTime, supabase } from "../cat
 import { requestBooking } from "../bookings/actions";
 import { BookingSignIn } from "../bookings/views";
 import { liveBookingEnabled, loadPublicOffer, isOfferId } from "../meals/data";
+import { preorderIssue } from "../cart/availability";
 import { SubmitButton } from "../submit-button";
 
 export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ error?: string; key?: string }> }) {
@@ -23,7 +24,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     if (submitted) redirect(`/bookings/${submitted.id}`);
   }
   if (!offer || offer.price_paise === null || offer.total_paise === null) redirect("/cart");
-  const available = enabled && Date.parse(offer.booking_cutoff_at) > now && offer.servings_remaining >= quantity;
+  const issue = preorderIssue(offer, quantity, now, enabled);
+  const available = !issue;
   return <main className="narrow-page"><nav><Link href="/cart">Back to cart</Link></nav><header className="marketplace-heading"><h1>Review your preorder</h1></header>
     <section className="card"><h2>{offer.meal.name}</h2><p>{offer.kitchen.name} · {quantity} {quantity === 1 ? "serving" : "servings"}</p>
       <dl className="checkout-lines">
@@ -37,7 +39,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
       </div>
       <p>Wait for the kitchen to confirm before travelling. Payment is arranged at pickup.</p>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
-      {!available && <p className="notice">Preorders are unavailable for this pickup.</p>}
+      {issue && <p className="notice" role="status">{issue} <Link href="/cart">Return to cart</Link>.</p>}
       {available && !access && <BookingSignIn path="/checkout" />}
       {available && access && (access.admin || access.kitchens.length > 0) && <p>Use a student account to request this preorder.</p>}
       {available && access && !access.admin && !access.kitchens.length && <form action={requestBooking.bind(null, offer.id, cartKey && isOfferId(cartKey) ? cartKey : key && isOfferId(key) ? key : randomUUID(), {
