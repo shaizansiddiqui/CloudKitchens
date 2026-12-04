@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { Breadcrumbs } from "../../breadcrumbs";
+import { publicMetadata } from "../../seo";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -19,6 +22,17 @@ import "./meal-detail.css";
 
 export const dynamic = "force-dynamic";
 
+const loadMeal = cache(async (id: string) => configured() ? loadPublicOffer(id).catch(() => null) : null);
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const result = isOfferId(id) ? await loadMeal(id) : null;
+  const offer = result?.offer;
+  if (!offer) return { title: "Meal unavailable", robots: { index: false } };
+  return publicMetadata(`/meals/${offer.id}`, offer.meal.name,
+    `See the price, ingredients and pickup window for ${offer.meal.name} from ${offer.kitchen.name} in ${offer.kitchen.locality}.`);
+}
+
 export default async function MealPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -39,6 +53,7 @@ export default async function MealPage({ params, searchParams }: {
   if (!alreadySelected && !comparisonFull) filters.set("compare", [...compared, id].join(","));
   const compareUrl = "/explore?" + filters + (alreadySelected || comparisonFull ? "#compare" : "#current-offers");
   const retryKey = typeof key === "string" && isOfferId(key) ? key : null;
+  const meal = loadMeal(id);
   const access = configured() ? await catalogueAccess() : null;
   if (access && retryKey && isOfferId(id)) {
     const [existing] = await supabase<{ id: string }[]>(
@@ -47,9 +62,7 @@ export default async function MealPage({ params, searchParams }: {
     );
     if (existing) redirect(`/bookings/${existing.id}`);
   }
-  const result = configured()
-    ? await loadPublicOffer(id).catch(() => null)
-    : null;
+  const result = await meal;
 
   if (!result) return (
     <main>
@@ -60,15 +73,7 @@ export default async function MealPage({ params, searchParams }: {
   );
 
   const { offer, now } = result;
-  if (!offer) {
-    return (
-      <main>
-        <nav><Link href={browse}>Browse meals</Link></nav>
-        <h1>Offer unavailable</h1>
-        {error ? <p role="alert">{error}</p> : <p>This offer is unavailable. Browse current dinners to find another pickup.</p>}
-      </main>
-    );
-  }
+  if (!offer) notFound();
   const [reviewCount, bookingOpen, reviews] = await Promise.all([
     loadReviewCounts([offer]),
     liveBookingEnabled(),
@@ -98,9 +103,7 @@ export default async function MealPage({ params, searchParams }: {
 
   return (
     <main className="meal-page">
-      <nav className="meal-breadcrumb" aria-label="Meal navigation">
-        <Link href={browse}>Meals</Link><InterfaceIcon name="arrow" /><span aria-current="page">{offer.meal.name}</span>
-      </nav>
+      <Breadcrumbs items={[{ label: "Meals", path: "/explore", href: browse }, { label: offer.meal.name, path: `/meals/${offer.id}` }]} />
       <header className={hasApprovedPhoto ? "meal-intro meal-intro-with-photo" : "meal-intro"}>
         {hasApprovedPhoto && <div className="meal-intro-photo"><OfferPhoto offer={offer} /></div>}
         <div className="meal-intro-copy">

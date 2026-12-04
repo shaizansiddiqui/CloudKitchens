@@ -1,3 +1,5 @@
+import { pageMetadata, publicPages } from "../seo";
+import { Breadcrumbs } from "../breadcrumbs";
 import Link from "next/link";
 import { configured } from "../catalogue/data";
 import { offerFields, OfferPhoto } from "../catalogue/offer-details";
@@ -5,6 +7,8 @@ import { isOfferId, liveBookingEnabled, loadPublicOffers, loadReviewCounts } fro
 
 import { MealCard } from "../meals/meal-card";
 import { budgetBands } from "../marketplace";
+
+export const metadata = pageMetadata("/explore");
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +73,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="discovery">
+      <Breadcrumbs items={[{ label: publicPages["/explore"][0], path: "/explore" }]} />
       <header className="marketplace-heading">
         <h1>Explore meals</h1>
         <p>Compare available meals, pickup windows and total prices.</p>

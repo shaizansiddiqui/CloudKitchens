@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { configured, supabase } from "./catalogue/data";
 
 export type Plan = {
@@ -5,7 +6,7 @@ export type Plan = {
   window_description: string; sample_menu: string; fulfillment: string; policy: string; published: boolean;
 };
 
-export async function loadPlans() {
+export const loadPlans = cache(async () => {
   if (!configured()) return null;
   return supabase<Plan[]>("/rest/v1/meal_plans?select=*&published=eq.true&order=name,id").catch(() => null);
-}
+});

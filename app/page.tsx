@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { pageMetadata } from "./seo";
 import Image from "next/image";
 import Link from "next/link";
 import { configured } from "./catalogue/data";
@@ -7,6 +9,8 @@ import { NearbyKitchens } from "./kitchens/nearby-kitchens";
 import { InterfaceIcon } from "./interface-icon";
 import { MealCard } from "./meals/meal-card";
 import { liveBookingEnabled, loadPublicOffers } from "./meals/data";
+
+export const metadata = pageMetadata("/");
 
 export const dynamic = "force-dynamic";
 
@@ -24,20 +28,27 @@ const steps = [
   ["Collect Your Meal", "Once the kitchen confirms, head to the listed pickup point during your selected window."],
 ];
 
-export default async function HomePage() {
-  const catalogue = configured() ? await Promise.all([loadPublicOffers(), liveBookingEnabled()]).catch(() => null) : null;
-  const offers = catalogue?.[0].offers ?? [];
-  const localities = [...new Set(offers.map(offer => offer.kitchen.locality))].sort();
-  const kitchens = [...new Map(offers.map(offer => [offer.kitchen.id, offer.kitchen])).values()];
+async function loadHomeCatalogue() {
+  return configured() ? Promise.all([loadPublicOffers(), liveBookingEnabled().catch(() => false)]).catch(() => null) : null;
+}
+
+async function PickupOptions({ catalogue }: { catalogue: ReturnType<typeof loadHomeCatalogue> }) {
+  const data = await catalogue;
+  const localities = [...new Set(data?.[0].offers.map(offer => offer.kitchen.locality))].sort();
+  return localities.map(value => <option key={value}>{value}</option>);
+}
+
+export default function HomePage() {
+  const catalogue = loadHomeCatalogue();
 
   return (
     <main className="campus-home">
       <section className="campus-hero" aria-labelledby="hero-heading">
-        <Image src="/campus/bab-e-syed-hd.webp" alt="" fill preload unoptimized sizes="100vw" className="campus-gate" />
+        <Image src="/campus/bab-e-syed-hd.webp" alt="" fill preload sizes="100vw" className="campus-gate" />
         <div className="campus-container campus-hero-layout">
           <div className="campus-hero-copy">
             <HeroLocation />
-            <h1 id="hero-heading">Ghar ka swaad,<br /> campus ke paas</h1>
+            <h1 className="campus-hero-title" id="hero-heading">Ghar ka swaad,<br /> campus ke paas</h1>
             <p>Home-style dinners from local kitchens, ready for pickup near AMU</p>
             <p className="campus-urdu" lang="ur" dir="rtl">گھر کا کھانا · علی گڑھ کی تہذیب و روایت</p>
           </div>
@@ -47,7 +58,7 @@ export default async function HomePage() {
               <span className="visually-hidden">Pickup area</span>
               <select name="locality">
                 <option value="">All pickup areas</option>
-                {localities.map(value => <option key={value}>{value}</option>)}
+                <Suspense fallback={null}><PickupOptions catalogue={catalogue} /></Suspense>
               </select>
             </label>
             <label className="campus-search-field">
@@ -64,7 +75,7 @@ export default async function HomePage() {
                 <p>Choose a meal and an evening pickup slot</p>
                 <span className="campus-choice-action">Browse meals <InterfaceIcon name="arrow" /></span>
               </div>
-              <div className="campus-choice-photo"><Image src="/food/home-thali.webp" alt="" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
+              <div className="campus-choice-photo"><Image src="/food/home-thali.webp" alt="A thali with dal, rice, chapati and vegetables" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
             </Link>
             <Link className="campus-choice" href="/tiffin">
               <div>
@@ -72,7 +83,7 @@ export default async function HomePage() {
                 <p>Compare dabba plans from nearby kitchens</p>
                 <span className="campus-choice-action">Browse plans <InterfaceIcon name="arrow" /></span>
               </div>
-              <div className="campus-choice-photo"><Image src="/food/tiffin-dabba.webp" alt="" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
+              <div className="campus-choice-photo"><Image src="/food/tiffin-dabba.webp" alt="A stacked stainless-steel tiffin carrier" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
             </Link>
           </div>
         </div>
@@ -85,6 +96,47 @@ export default async function HomePage() {
         </div>
       </nav>
 
+      <Suspense fallback={<div className="campus-live-placeholder" role="status"><span className="visually-hidden">Loading meals and kitchens</span></div>}>
+        <HomeCatalogue catalogue={catalogue} />
+      </Suspense>
+
+      <section className="campus-section" aria-labelledby="pickup-areas">
+        <div className="campus-container">
+          <div className="campus-section-heading">
+            <div><h2 id="pickup-areas">Find meals by pickup area</h2><p>Look for a pickup point on your route around campus.</p></div>
+          </div>
+          <div className="campus-hubs">
+            {hubs.map(hub => <Link key={hub} href={`/explore?q=${encodeURIComponent(hub)}`}><InterfaceIcon name="pin" />{hub}</Link>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="campus-section campus-pickup" aria-labelledby="pickup">
+        <div className="campus-container">
+          <div className="campus-pickup-heading"><h2 id="pickup">How Campus Pickup Works</h2><p className="campus-urdu" lang="ur" dir="rtl">آسان اور تیز رفتار سروس · ہاسٹل کے اوقات کے مطابق</p></div>
+          <ol className="campus-grid">{steps.map(([title, description], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>)}</ol>
+          <p><Link href="/how-it-works">Read the full pickup guide</Link></p>
+        </div>
+      </section>
+
+      <section className="campus-section" aria-labelledby="partner">
+        <div className="campus-container"><div className="campus-partner">
+          <div><h2 id="partner">Cook for AMU Students</h2><p>Run a home kitchen, mess or tiffin service in Aligarh? Apply to serve ghar ka khana to students around campus.</p></div>
+          <Link className="campus-button" href="/partner">Register your kitchen <InterfaceIcon name="kitchen" /></Link>
+        </div></div>
+      </section>
+    </main>
+  );
+}
+
+
+async function HomeCatalogue({ catalogue: pending }: { catalogue: ReturnType<typeof loadHomeCatalogue> }) {
+  const catalogue = await pending;
+  const offers = catalogue?.[0].offers ?? [];
+  const kitchens = [...new Map(offers.map(offer => [offer.kitchen.id, offer.kitchen])).values()];
+
+  return (
+    <>
       <section className="campus-section campus-menu" aria-labelledby="featured">
         <div className="campus-container">
           <div className="campus-section-heading">
@@ -115,31 +167,6 @@ export default async function HomePage() {
           }))} /> : <p className="campus-empty">Kitchens with upcoming meals appear here.</p>}
         </div>
       </section>
-
-      <section className="campus-section" aria-labelledby="pickup-areas">
-        <div className="campus-container">
-          <div className="campus-section-heading">
-            <div><h2 id="pickup-areas">Find meals by pickup area</h2><p>Look for a pickup point on your route around campus.</p></div>
-          </div>
-          <div className="campus-hubs">
-            {hubs.map(hub => <Link key={hub} href={`/explore?q=${encodeURIComponent(hub)}`}><InterfaceIcon name="pin" />{hub}</Link>)}
-          </div>
-        </div>
-      </section>
-
-      <section className="campus-section campus-pickup" aria-labelledby="pickup">
-        <div className="campus-container">
-          <div className="campus-pickup-heading"><h2 id="pickup">How Campus Pickup Works</h2><p className="campus-urdu" lang="ur" dir="rtl">آسان اور تیز رفتار سروس · ہاسٹل کے اوقات کے مطابق</p></div>
-          <ol className="campus-grid">{steps.map(([title, description], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>)}</ol>
-        </div>
-      </section>
-
-      <section className="campus-section" aria-labelledby="partner">
-        <div className="campus-container"><div className="campus-partner">
-          <div><h2 id="partner">Cook for AMU Students</h2><p>Run a home kitchen, mess or tiffin service in Aligarh? Apply to serve ghar ka khana to students around campus.</p></div>
-          <Link className="campus-button" href="/partner">Register your kitchen <InterfaceIcon name="kitchen" /></Link>
-        </div></div>
-      </section>
-    </main>
+    </>
   );
 }

@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
       ],
+    }, {
+      source: "/:private(auth|sign-in|sign-up|bookings|cart|checkout|favourites|profile|catalogue|kitchen|admin)/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
     }];
   },
 };

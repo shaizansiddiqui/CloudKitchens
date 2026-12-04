@@ -3,7 +3,6 @@
   overflow-wrap: anywhere;
 }
 
-.meal-breadcrumb,
 .meal-locality,
 .meal-order-heading,
 .meal-links,
@@ -14,24 +13,12 @@
   gap: 0.5rem;
 }
 
-.meal-breadcrumb,
 .meal-links,
 .meal-order-heading {
   flex-wrap: wrap;
 }
 
-.meal-breadcrumb {
-  color: var(--secondary);
-  font-size: 0.875rem;
-  margin-bottom: 0.75rem;
-}
-
-.meal-breadcrumb .interface-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-.meal-breadcrumb a,
+.meal-page .breadcrumbs a,
 .meal-review-link,
 .meal-links > a {
   display: inline-flex;

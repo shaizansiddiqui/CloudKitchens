@@ -68,7 +68,7 @@ export function SiteFooter() {
         <div><HomefinWordmark /><p>Home-style meals near {brand.location}.</p><p className="campus-footer-urdu" lang="ur">علی گڑھ کی تہذیب، گھر کا کھانا</p></div>
         <nav className="site-footer-links" aria-label="Footer navigation">
           <div><strong>Campus</strong><Link href="/about">About</Link><Link href="/how-it-works">How it works</Link><Link href="/partner">Kitchen partnership</Link></div>
-          <div><strong>Your meals</strong><Link href="/explore">Explore meals</Link><Link href="/tiffin">Tiffin plans</Link><Link href="/bookings">Orders</Link><Link href="/favourites">Favourites</Link></div>
+          <div><strong>Your meals</strong><Link href="/explore">Explore meals</Link><Link href="/kitchens">Explore kitchens</Link><Link href="/tiffin">Tiffin plans</Link><Link href="/bookings">Orders</Link><Link href="/favourites">Favourites</Link></div>
           <div><strong>Support</strong><Link href="/help">Help &amp; support</Link><Link href="/help#contact">Contact us</Link><Link href="/food-safety">Food safety</Link><Link href="/cancellations">Cancellations</Link></div>
           <div><strong>Policies</strong><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
         </nav>

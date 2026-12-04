@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata, publicPages } from "../seo";
+import { Breadcrumbs } from "../breadcrumbs";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "How pickup works" };
+export const metadata = pageMetadata("/how-it-works");
 
 export default function HowItWorksPage() {
   return (
     <main className="guide-page">
+      <Breadcrumbs items={[{ label: publicPages["/how-it-works"][0], path: "/how-it-works" }]} />
       <h1>How dinner pickup works</h1>
       <p>Find a dinner near campus, request a serving, then pick it up during the kitchen’s listed window.</p>
       <ol className="guide-steps">
@@ -15,6 +17,7 @@ export default function HowItWorksPage() {
         <li><h2>Collect your dinner</h2><p>Go to the pickup point during your confirmed window and give the kitchen your pickup name.</p></li>
       </ol>
       <div className="booking-actions"><Link className="primary-link" href="/explore">Browse dinners</Link><Link href="/help">Get help with a booking</Link></div>
+      <p>Written by the <Link href="/about#author-heading">Homefin team</Link>.</p>
     </main>
   );
 }

@@ -38,15 +38,6 @@
 .skeleton-account-story { padding-inline-end: 16px; }
 .skeleton-account-layout > .skeleton-stack { padding-block: 24px; }
 
-.page-skeleton.skeleton-home { max-width: none; padding: 0; background: var(--surface); }
-.skeleton-home .campus-hero { --skeleton-fill: rgb(255 255 255 / 19%); }
-.skeleton-home .campus-choices .card { --skeleton-fill: color-mix(in srgb, var(--ink) 9%, transparent); }
-.skeleton-home-copy { justify-items: center; width: min(100%, 38rem); }
-.skeleton-home-copy .skeleton-block-heading { inline-size: min(95%, 32rem); block-size: clamp(72px, 11vw, 136px); }
-.skeleton-home-search { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr) 7rem; gap: 8px; width: min(100%, 51rem); }
-.skeleton-home-search .skeleton-block { inline-size: 100%; block-size: 52px; }
-.skeleton-home-body { padding-block: 36px; }
-
 .header-account-skeleton {
   inline-size: 76px;
   block-size: 44px;
@@ -57,11 +48,6 @@
 @media (max-width: 44rem) {
   .skeleton-detail, .skeleton-workspace, .skeleton-account-layout { grid-template-columns: 1fr; }
   .skeleton-account-story { display: none; }
-}
-
-@media (max-width: 37rem) {
-  .skeleton-home-search { grid-template-columns: minmax(0, 1fr) 7rem; }
-  .skeleton-home-search > :first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 47.5rem) {

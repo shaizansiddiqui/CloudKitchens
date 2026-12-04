@@ -1,7 +1,11 @@
+import { pageMetadata, publicPages } from "../seo";
+import { Breadcrumbs } from "../breadcrumbs";
 import Link from "next/link";
 import { configured, money } from "../catalogue/data";
 import { loadPublicOffers } from "../meals/data";
 import { NearbyKitchens } from "./nearby-kitchens";
+
+export const metadata = pageMetadata("/kitchens");
 
 export default async function KitchensPage() {
   const catalogue = configured() ? await loadPublicOffers().catch(() => null) : null;
@@ -11,7 +15,9 @@ export default async function KitchensPage() {
     group.push(offer);
     grouped.set(offer.kitchen.id, group);
   }
-  return <main><header className="marketplace-heading"><h1>Explore kitchens</h1><p>Browse kitchens with upcoming meals near AMU.</p></header>
+  return <main>
+      <Breadcrumbs items={[{ label: publicPages["/kitchens"][0], path: "/kitchens" }]} />
+    <header className="marketplace-heading"><h1>Explore kitchens</h1><p>Browse kitchens with upcoming meals near AMU.</p></header>
     {!catalogue ? <p className="notice">The kitchen catalogue is temporarily unavailable.</p>
       : !grouped.size ? <p className="market-empty">No kitchens have upcoming meals. <Link href="/tiffin">Browse tiffin plans</Link> or <Link href="/how-it-works">learn how pickup works</Link>.</p>
       : <NearbyKitchens className="market-grid" cards={Array.from(grouped.values(), offers => {

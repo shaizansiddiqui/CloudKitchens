@@ -35,6 +35,8 @@ Use a separate Supabase instance for each environment. Set `NEXT_PUBLIC_SUPABASE
 
 Browser forms use Next.js server actions. The server calls Supabase Auth and PostgREST with the publishable key and, for signed-in requests, the user session token. Use synthetic data in development and staging. Keep actual environment files out of Git. The `NEXT_PUBLIC_` prefix makes values available to browser code, so use only the publishable key there. Store any future server-only credentials in the matching environment without the prefix. Redeploy after updating hosted values.
 
+Set `SITE_URL` to the canonical HTTPS origin in the production environment. The app uses it for canonical tags, breadcrumb URLs and `/sitemap.xml`. After deployment, check that the production homepage and sitemap return HTTP 200 without a hosting-level `X-Robots-Tag: noindex` header, and submit the sitemap through the verified site's Sitemaps report in Google Search Console.
+
 [Supabase environment management](https://supabase.com/docs/guides/deployment) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
 
 ## Recreate the local database

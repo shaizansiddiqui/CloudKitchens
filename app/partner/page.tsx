@@ -1,3 +1,5 @@
+import { pageMetadata, publicPages } from "../seo";
+import { Breadcrumbs } from "../breadcrumbs";
 import Link from "next/link";
 import { accountUrl } from "../auth/destination";
 import { configured, catalogueAccess, supabase } from "../catalogue/data";
@@ -6,6 +8,8 @@ import { FormFeedback, type FeedbackParams } from "../market-views";
 import { SubmitButton } from "../submit-button";
 
 const statusLabels = { pending: "Awaiting review", approved: "Approved", rejected: "Not approved" };
+
+export const metadata = pageMetadata("/partner");
 
 export default async function PartnerPage({ searchParams }: { searchParams: Promise<FeedbackParams> }) {
   const access = configured() ? await catalogueAccess() : null;
@@ -17,6 +21,7 @@ export default async function PartnerPage({ searchParams }: { searchParams: Prom
   const pending = applications.some(application => application.status === "pending");
 
   return <main className="narrow-page">
+      <Breadcrumbs items={[{ label: publicPages["/partner"][0], path: "/partner" }]} />
     <header className="marketplace-heading"><h1>Register a kitchen</h1>
       <p>Apply to list a cloud kitchen, home kitchen, mess or tiffin service near AMU.</p>
     </header>

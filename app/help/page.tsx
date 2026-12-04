@@ -1,11 +1,20 @@
-import type { Metadata } from "next";
+import { pageMetadata, publicPages } from "../seo";
+import { Breadcrumbs, StructuredData } from "../breadcrumbs";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Help and support" };
+export const metadata = pageMetadata("/help");
+
+const faqs = [
+  { question: "Is my dinner confirmed?", answer: "A requested booking is waiting for the kitchen. Check My bookings for confirmation and your response deadline." },
+  { question: "Can I cancel my booking?", answer: "Open the booking to see whether online cancellation is available. After the cutoff, use the booking’s support form." },
+  { question: "Why can’t I request a meal?", answer: "An offer may have sold out or passed its booking cutoff. When marketplace booking is paused, you can still browse offers and manage existing bookings." },
+  { question: "How do I get back into my account?", answer: "Request a password reset code using the email address on your account.", recovery: true },
+];
 
 export default function HelpPage() {
   return (
     <main className="guide-page">
+      <Breadcrumbs items={[{ label: publicPages["/help"][0], path: "/help" }]} />
       <h1>Help &amp; support</h1>
       <p>For a pickup delay, cancellation, or another booking issue, open the booking and select <strong>Get help with this booking</strong>. Marketplace support receives the request with the booking attached.</p>
       <p className="guide-action"><Link className="primary-link" href="/bookings">Open My bookings</Link></p>
@@ -19,11 +28,23 @@ export default function HelpPage() {
       </section>
       <section className="help-questions" aria-labelledby="help-questions">
         <h2 id="help-questions">Common questions</h2>
-        <details><summary>Is my dinner confirmed?</summary><p>A requested booking is waiting for the kitchen. Check My bookings for confirmation and your response deadline.</p></details>
-        <details><summary>Can I cancel my booking?</summary><p>Open the booking to see whether online cancellation is available. After the cutoff, use the booking’s support form.</p></details>
-        <details><summary>Why can’t I request a meal?</summary><p>An offer may have sold out or passed its booking cutoff. When marketplace booking is paused, you can still browse offers and manage existing bookings.</p></details>
-        <details><summary>How do I get back into my account?</summary><p><Link href="/auth?mode=recover">Request a password reset code</Link> using the email address on your account.</p></details>
+          {faqs.map(({ question, answer, recovery }) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{recovery
+              ? <><Link href="/auth?mode=recover">Request a password reset code</Link> using the email address on your account.</>
+              : answer}</p>
+          </details>
+        ))}
+        <StructuredData value={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map(({ question, answer }) => ({
+            "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer },
+          })),
+        }} />
       </section>
+      <p>Written by the <Link href="/about#author-heading">Homefin team</Link>.</p>
     </main>
   );
 }

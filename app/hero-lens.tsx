@@ -121,6 +121,13 @@ export function HeroLens() {
           sample = hero!.cloneNode(true) as HTMLElement;
           sample.querySelector(".hero-lens")?.remove();
           sample.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+          const heading = sample.querySelector("h1");
+          if (heading) {
+            const title = document.createElement("div");
+            title.className = heading.className;
+            title.replaceChildren(...heading.childNodes);
+            heading.replaceWith(title);
+          }
           sample.removeAttribute("aria-labelledby");
           sample.classList.add("hero-lens-sample");
           sample.inert = true;

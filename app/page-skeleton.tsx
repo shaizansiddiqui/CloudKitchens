@@ -32,25 +32,6 @@ function Cards({ photos = false }: { photos?: boolean }) {
   );
 }
 
-export function HomeSkeleton() {
-  return (
-    <SkeletonPage className="skeleton-home">
-      <div className="campus-hero">
-        <div className="campus-container campus-hero-layout">
-          <div className="skeleton-home-copy skeleton-stack"><Block size="short" /><Block size="heading" /><Block /></div>
-          <div className="skeleton-home-search"><Block size="control" /><Block size="control" /><Block size="control" /></div>
-          <div className="campus-choices">
-            {[1, 2].map(item => <div className="card skeleton-stack" key={item}>
-              <Block size="short" /><Block /><Block size="control" />
-            </div>)}
-          </div>
-        </div>
-      </div>
-      <div className="campus-container skeleton-home-body"><Block size="heading" /><Cards photos /></div>
-    </SkeletonPage>
-  );
-}
-
 export function ListingSkeleton() {
   return <SkeletonPage><Heading /><Cards photos /></SkeletonPage>;
 }
