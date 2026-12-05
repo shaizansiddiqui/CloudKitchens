@@ -1,6 +1,7 @@
 "use server";
 
 import { authAttempt } from "../auth/rate-limit";
+import { configuredKinds } from "../fulfillment/data";
 import { approvedPhotoUrl } from "./photo-url";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -66,7 +67,13 @@ function offerDetails(data: FormData) {
   const photo = value(data, "photo_url", false);
   const photo_url = photo ? approvedPhotoUrl(photo) : null;
   if (photo && !photo_url) throw new FormError("Use an HTTPS photo URL from approved storage.");
+  const fulfillmentKinds = data.getAll("fulfillment_kind");
+  if (fulfillmentKinds.some(kind => !configuredKinds.some(known => known === kind))) {
+    throw new FormError("Choose available fulfillment services.");
+  }
+  const selection = data.has("configure_fulfillment") ? { fulfillment_kinds: fulfillmentKinds.length ? fulfillmentKinds : null } : {};
   return {
+    ...selection,
     service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity, photo_url,
     pickup_location: value(data, "pickup_location"),
     price_paise: paise(data, "price"), fee_paise: paise(data, "fee") ?? 0,

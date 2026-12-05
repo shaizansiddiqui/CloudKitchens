@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { catalogueAccess, pickupDate, supabase } from "../../catalogue/data";
+import { billing, canCollect, cashCollectionEnabled, endedBooking, paymentStatus, type PaymentPermission, userRpc } from "../../payments/data";
+import { CollectPayment, OnlinePayment, PaymentRefresh } from "../../payments/controls";
+import { paymentFlags } from "../../payments/flags";
+import { nextHandoff, statusLabels } from "../handoff";
+import { catalogueAccess, money, pickupDate, supabase } from "../../catalogue/data";
 import { isOfferId } from "../../meals/data";
 import { submitReview } from "../../reviews/actions";
 import { ratingFields, reviewSelect, type Review } from "../../reviews/data";
@@ -8,6 +12,10 @@ import { ReviewFeedback } from "../../reviews/views";
 import { SubmitButton } from "../../submit-button";
 import { changeBooking, requestSupport } from "../actions";
 import { type Booking, bookingSelect, BookingTerms } from "../views";
+
+function isBefore(timestamp: string) {
+  return Date.now() < Date.parse(timestamp);
+}
 
 function canStudentCancel(booking: Booking) {
   const now = Date.now();
@@ -23,30 +31,46 @@ const bookingUpdates = {
   rejected: ["Kitchen declined the request", "Check the status history for the reason."],
   expired: ["Request expired", "The kitchen did not confirm before the response deadline."],
   cancelled: ["Booking cancelled", "Check the status history for details."],
+  preparing: ["Preparing", "The kitchen is preparing your meal."],
+  out_for_delivery: ["Out for delivery", "Your meal is on its way."],
+  arrived: ["Arrived", "Meet the kitchen staff at your delivery address."],
+  delivered: ["Delivered", "You can contact support about this booking."],
 } satisfies Record<Booking["status"], [string, string]>;
 
 type History = { id: string; status: Booking["status"]; happened_at: string; reason: string | null };
 
 export default async function BookingPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; support?: string }>;
+  searchParams: Promise<{ error?: string; support?: string; pay?: string }>;
 }) {
   const { id } = await params;
   if (!isOfferId(id)) notFound();
   const access = await catalogueAccess();
   if (!access) redirect("/auth?next=" + encodeURIComponent("/bookings/" + id));
-  const [{ error, support }, [booking], history] = await Promise.all([
+  const [{ error, support, pay }, [booking], history, billData, [handoff], cash, permissions] = await Promise.all([
     searchParams,
     supabase<Booking[]>(`/rest/v1/bookings?select=${bookingSelect}&id=eq.${id}`, access.token),
     supabase<History[]>(
       `/rest/v1/booking_history?select=id,status,happened_at,reason&booking_id=eq.${id}&order=happened_at,id`,
       access.token,
     ),
+    billing(id, access.token),
+    supabase<{ address: string | null; instructions: string | null }[]>(
+      `/rest/v1/booking_handoff_details?select=address,instructions&booking_id=eq.${id}`, access.token,
+    ),
+    cashCollectionEnabled(),
+    userRpc<PaymentPermission | null>("payment_permissions", access.token, { target_booking: id }),
   ]);
   if (!booking) notFound();
 
   const student = booking.student_id === access.id;
+  const { bill, payment, attempt } = billData;
+  const flags = paymentFlags();
   const canCancel = canStudentCancel(booking);
+  const active = !endedBooking(booking.status) && (booking.status !== "requested" || canCancel);
+  const staff = permissions?.staff;
+  const forward = staff && active ? nextHandoff(booking) : undefined;
+  const canPay = Boolean(bill?.amount && !payment && active);
   const canReview = student && booking.status === "collected";
   const [review] = canReview ? await supabase<(Review & { hidden: boolean })[]>(
     `/rest/v1/reviews?select=${reviewSelect},hidden&booking_id=eq.${id}`, access.token,
@@ -59,9 +83,13 @@ export default async function BookingPage({ params, searchParams }: {
       <header className="marketplace-heading"><h1>{booking.offer?.meal?.name ?? "Booking details"}</h1></header>
       {error && <p role="alert">{error}</p>}
       <section className="card order-summary" aria-label="Agreed booking terms">
-        <h2>{bookingUpdates[booking.status][0]}</h2>
-        {student && <p>{bookingUpdates[booking.status][1]}</p>}
+        <h2>{booking.fulfillment_kind === "delivery" && booking.status === "confirmed" ? "Delivery confirmed" : bookingUpdates[booking.status][0]}
+          {["delivered", "collected"].includes(booking.status) && !payment && Boolean(bill?.amount) && " · Payment due"}</h2>
+        {student && <p>{booking.fulfillment_kind === "delivery" && booking.status === "confirmed" ? "Check your delivery window below." : bookingUpdates[booking.status][1]}</p>}
         <BookingTerms booking={booking} />
+        {handoff?.address && <p><strong>Handoff address</strong> · {handoff.address}</p>}
+        {handoff?.instructions && <p>{handoff.instructions}</p>}
+        {forward && <form action={changeBooking.bind(null, id, forward.status, "order")}><SubmitButton>{forward.label}</SubmitButton></form>}
         {student && canCancel && (
           <details><summary>Cancel booking</summary>
             <form action={changeBooking.bind(null, id, "cancelled", "student")}>
@@ -73,12 +101,28 @@ export default async function BookingPage({ params, searchParams }: {
           <p>Online cancellation is closed. <a href="#support">Ask for help with this booking</a>.</p>
         )}
       </section>
+      {bill && <section className="card" id="payment">
+        <h2>{staff && canCollect(booking.status) && canPay ? "Collect payment" : "Payment"}</h2>
+        <p>Bill HF-{bill.number} · {money.format(bill.amount / 100)}</p>
+        <p role="status">{bill.amount === 0 ? "No payment required" : paymentStatus(payment, booking.status, Boolean(attempt))}</p>
+        <p><Link href={`/bookings/${id}/bill`}>{payment ? "View bill and receipt" : "View printable bill"}</Link></p>
+        {payment && <p>This booking’s payment has been recorded.</p>}
+        {canPay && student && flags.online && <OnlinePayment booking={id} first={pay === "1"} testMode={flags.test} />}
+        {canPay && student && !flags.online && <p>{booking.payment_choice === "upi" && (flags.qr || flags.testQr)
+          ? "Ask kitchen staff for the order’s UPI QR at handoff." : "Arrange payment with kitchen staff at handoff."}</p>}
+        {canPay && staff && canCollect(booking.status) && (cash || flags.qr || flags.testQr) &&
+          <CollectPayment booking={id} amount={bill.amount} showCash={cash} showQr={flags.qr || flags.testQr}
+            activeQr={attempt?.state === "open" && attempt.method !== "online"
+              ? { id: attempt.id, expiresAt: attempt.expires_at, expired: !isBefore(attempt.expires_at) } : null} />}
+        <PaymentRefresh active={Boolean(attempt) || payment?.refund_status === "pending"
+          || (student && active && !["collected", "delivered"].includes(booking.status))} />
+      </section>}
       <section>
         <h2>Status history</h2>
         {history.length === 0 ? <p>No status updates are recorded yet.</p> : <ol className="booking-history order-timeline">
           {history.map(event => (
             <li key={event.id}>
-              <strong className="booking-status">{event.status}</strong> · {pickupDate.format(new Date(event.happened_at))} IST
+              <strong className="booking-status">{statusLabels[event.status]}</strong> · {pickupDate.format(new Date(event.happened_at))} IST
               {event.reason && <p>{event.reason}</p>}
             </li>
           ))}

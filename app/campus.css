@@ -248,8 +248,15 @@
   min-height: 52px;
   padding-inline: 0 4px;
   border: 0;
-  background: transparent;
+  background-color: transparent;
   font-weight: 600;
+  line-height: 1.25;
+}
+
+.campus-search select:not([multiple]):is(:not([size]), [size="1"]) {
+  --select-chevron-inset: 0px;
+  align-items: center;
+  padding-block: 0;
 }
 
 .campus-home .campus-button {

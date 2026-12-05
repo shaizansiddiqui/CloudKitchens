@@ -5,6 +5,7 @@ import { accountUrl } from "../auth/destination";
 import { configured, catalogueAccess, supabase } from "../catalogue/data";
 import { submitPartner } from "../market-actions";
 import { FormFeedback, type FeedbackParams } from "../market-views";
+import { FulfillmentFields } from "../fulfillment/fields";
 import { SubmitButton } from "../submit-button";
 
 const statusLabels = { pending: "Awaiting review", approved: "Approved", rejected: "Not approved" };
@@ -41,6 +42,7 @@ export default async function PartnerPage({ searchParams }: { searchParams: Prom
           <label>Service locality<select name="locality" required><option>Dodhpur</option><option>Sir Syed Nagar</option></select></label>
           <label>FSSAI registration or licence number, if available<input name="registration_number" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} /></label>
           <label>Registration or licence expiry, if applicable<input name="registration_expiry" type="date" /></label>
+          <FulfillmentFields />
           <SubmitButton>Submit application</SubmitButton>
         </form>}
     </>}

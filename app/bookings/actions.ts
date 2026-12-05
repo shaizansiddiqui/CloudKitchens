@@ -1,8 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { catalogueAccess, SupabaseError, supabase } from "../catalogue/data";
+import type { MealOption } from "../fulfillment/data";
+import { deliveryEnabled } from "../fulfillment/options";
+import { cashCollectionEnabled } from "../payments/data";
+import { paymentFlags } from "../payments/flags";
 import { isOfferId } from "../meals/data";
 
 type BookingResult = { id: string };
@@ -28,7 +33,7 @@ async function bookingRpc<T = BookingResult>(name: string, token: string, body: 
 export async function requestBooking(
   offerId: string, retryKey: string,
   terms: { price: number; fee: number; location: string; start: string; end: string; cutoff: string; quantity?: number },
-  data: FormData,
+  options: MealOption[], data: FormData,
 ) {
   if (!isOfferId(offerId) || !isOfferId(retryKey)) redirect("/");
   const checkout = data.get("source") === "checkout";
@@ -36,7 +41,16 @@ export async function requestBooking(
   const access = await catalogueAccess();
   if (!access) redirect(`${path}?error=Sign%20in%20to%20request%20a%20booking.`);
   const name = data.get("handoff_name");
-  const result = await bookingRpc("request_booking_quantity", access.token, {
+  const option = options.find(item => item.kind === (data.get("fulfillment") ?? "legacy"));
+  const payment = String(data.get("payment") ?? "handoff");
+  const flags = paymentFlags();
+  if (!option || (option.kind === "delivery" && !deliveryEnabled())
+    || (payment === "cash" && !await cashCollectionEnabled())
+    || (payment.startsWith("online") && !flags.online) || (payment === "upi" && !flags.qr && !flags.testQr)) {
+    redirect(path + "?error=" + encodeURIComponent("Review the available fulfillment and payment options."));
+  }
+  const address = String(data.get("saved_address") ?? "");
+  const result = await bookingRpc("request_fulfilled_booking", access.token, {
     target_offer: offerId,
     retry_key: retryKey,
     pickup_name: typeof name === "string" ? name : null,
@@ -47,6 +61,9 @@ export async function requestBooking(
     expected_end: terms.end,
     expected_cutoff: terms.cutoff,
     requested_quantity: terms.quantity ?? 1,
+    selected_kind: option.kind, selected_version: option.version, selected_fee: option.fee,
+    selected_payment: payment, saved_address: isOfferId(address) ? address : null,
+    new_address: data.get("new_address") || null, postal_code: data.get("postal_code") || null,
   });
   if ("error" in result) {
     redirect(`${path}?key=${retryKey}&error=${encodeURIComponent(result.error)}`);
@@ -54,14 +71,14 @@ export async function requestBooking(
   if (checkout) {
     const jar = await cookies();
     if (jar.get("ck_cart")?.value === offerId && (!jar.has("ck_cart_key") || jar.get("ck_cart_key")?.value === retryKey)) {
-      for (const name of ["ck_cart", "ck_cart_key", "ck_cart_quantity"]) jar.delete(name);
+      for (const name of ["ck_cart", "ck_cart_key", "ck_cart_quantity", "ck_cart_fulfillment"]) jar.delete(name);
     }
   }
-  redirect(`/bookings/${result.id}`);
+  redirect(`/bookings/${result.id}${payment === "online_now" ? "?pay=1" : ""}`);
 }
 
 export async function changeBooking(
-  bookingId: string, status: string, source: "student" | "kitchen", data: FormData,
+  bookingId: string, status: string, source: "student" | "kitchen" | "order", data: FormData,
 ) {
   if (!isOfferId(bookingId)) redirect("/");
   const path = source === "kitchen" ? "/kitchen" : `/bookings/${bookingId}`;
@@ -74,7 +91,9 @@ export async function changeBooking(
     transition_reason: typeof reason === "string" ? reason : null,
   });
   if ("error" in result) redirect(`${path}?error=${encodeURIComponent(result.error)}`);
-  redirect(path);
+  revalidatePath(path);
+  if (source === "kitchen") revalidatePath(`/bookings/${bookingId}`);
+  redirect(status === "arrived" ? `/bookings/${bookingId}#payment` : path);
 }
 
 export async function requestSupport(bookingId: string, data: FormData) {

@@ -2,13 +2,20 @@ import Link from "next/link";
 import { accountUrl } from "../auth/destination";
 import { SubmitButton } from "../submit-button";
 import { signIn } from "../catalogue/actions";
+import { fulfillmentLabels, type FulfillmentKind } from "../fulfillment/data";
+import { statusLabels } from "./handoff";
 import { money, pickupDate, pickupTime } from "../catalogue/data";
 
 export type Booking = {
   id: string;
   student_id: string;
   kitchen_id: string;
-  status: "requested" | "confirmed" | "ready" | "collected" | "rejected" | "expired" | "cancelled";
+  status: "requested" | "confirmed" | "ready" | "collected" | "rejected" | "expired" | "cancelled"
+    | "preparing" | "out_for_delivery" | "arrived" | "delivered";
+  fulfillment_kind: FulfillmentKind;
+  payment_choice: string;
+  price_paise: number;
+  fee_paise: number;
   handoff_name: string;
   pickup_location: string;
   pickup_starts_at: string;
@@ -20,7 +27,7 @@ export type Booking = {
   offer: { meal: { name: string } | null } | null;
 };
 
-export const bookingSelect = "id,student_id,kitchen_id,status,handoff_name,pickup_location,pickup_starts_at,pickup_ends_at,response_deadline_at,cancellation_cutoff_at,total_paise,quantity,offer:daily_offers(meal:meals(name))";
+export const bookingSelect = "id,student_id,kitchen_id,status,fulfillment_kind,payment_choice,price_paise,fee_paise,handoff_name,pickup_location,pickup_starts_at,pickup_ends_at,response_deadline_at,cancellation_cutoff_at,total_paise,quantity,offer:daily_offers(meal:meals(name))";
 
 export function BookingSignIn({ path }: { path: string }) {
   return (
@@ -38,15 +45,16 @@ export function BookingSignIn({ path }: { path: string }) {
 }
 
 export function BookingTerms({ booking }: { booking: Booking }) {
+  const fulfillment = fulfillmentLabels[booking.fulfillment_kind];
   return (
     <dl className="offer-details">
-      <div><dt>Status</dt><dd className="booking-status">{booking.status}</dd></div>
+      <div><dt>Status</dt><dd className="booking-status">{statusLabels[booking.status]}</dd></div>
       <div><dt>Servings</dt><dd>{booking.quantity}</dd></div>
       <div><dt>Agreed total</dt><dd>{money.format(booking.total_paise / 100)}</dd></div>
-      <div><dt>Pickup name</dt><dd>{booking.handoff_name}</dd></div>
+      <div><dt>{booking.fulfillment_kind === "delivery" ? "Recipient" : "Pickup name"}</dt><dd>{booking.handoff_name}</dd></div>
       <div className="pickup-ticket">
-        <dt>Pickup</dt>
-        <dd>{booking.pickup_location}</dd>
+        <dt>{fulfillment}</dt>
+        {booking.pickup_location !== fulfillment && <dd>{booking.pickup_location}</dd>}
         <dd>{pickupDate.format(new Date(booking.pickup_starts_at))}–{pickupTime.format(new Date(booking.pickup_ends_at))} IST</dd>
       </div>
       {booking.status === "confirmed" && (

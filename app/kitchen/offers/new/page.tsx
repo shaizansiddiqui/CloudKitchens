@@ -1,3 +1,4 @@
+import { kitchenOptions } from "../../../fulfillment/options";
 import Link from "next/link";
 import { AccessDenied, Workspace, workspaceAccess, workspaceKitchens, workspaceMeals, WorkspaceNotice } from "../../../catalogue/workspace";
 import { OfferEditorForm } from "../editor-form";
@@ -12,7 +13,9 @@ export default async function NewOffer({ searchParams }: {
   const { kitchen, error } = await searchParams;
   const kitchens = (await workspaceKitchens(access)).filter(entry => !entry.suspended);
   const selected = kitchens.find(entry => entry.id === kitchen) ?? kitchens[0];
-  const meals = selected ? await workspaceMeals(access, selected.id) : [];
+  const [meals, fulfillment] = selected ? await Promise.all([
+    workspaceMeals(access, selected.id), kitchenOptions(selected.id, access.token),
+  ]) : [[], []];
   return (
     <Workspace title="Create offer">
       <WorkspaceNotice error={error} />
@@ -23,7 +26,7 @@ export default async function NewOffer({ searchParams }: {
       </form>}
       {selected && <p>{selected.name} · {selected.locality}</p>}
       {selected && meals.length > 0
-        ? <OfferEditorForm key={selected.id} kitchen={selected} meals={meals} path="/kitchen/offers/new" />
+        ? <OfferEditorForm key={selected.id} kitchen={selected} fulfillment={fulfillment} meals={meals} path="/kitchen/offers/new" />
         : selected ? <p>Add a meal for this kitchen first. <Link href="/catalogue">Open meal catalogue</Link></p>
           : <p>No active kitchens are assigned to this account.</p>}
     </Workspace>

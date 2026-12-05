@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { catalogueAccess, supabase } from "./catalogue/data";
+import { readFulfillment } from "./fulfillment/data";
 import { isOfferId } from "./meals/data";
 
 const field = (data: FormData, name: string) => String(data.get(name) ?? "").trim();
@@ -30,7 +31,7 @@ export async function saveProfile(data: FormData) {
 
 export async function addAddress(data: FormData) {
   await write("/profile", "customer_addresses", "POST", {
-    accommodation: field(data, "accommodation"), label: field(data, "label"), details: field(data, "details"),
+    postal_code: field(data, "postal_code") || null, accommodation: field(data, "accommodation"), label: field(data, "label"), details: field(data, "details"),
   });
 }
 
@@ -46,7 +47,9 @@ export async function toggleFavourite(offerId: string, saved: boolean) {
 }
 
 export async function submitPartner(data: FormData) {
+  const options = readFulfillment(data);
   await write("/partner", "partner_applications", "POST", {
+    fulfillment: options.length ? options : null,
     kitchen_name: field(data, "kitchen_name"), locality: field(data, "locality"),
     registration_number: field(data, "registration_number") || null,
     registration_expiry: field(data, "registration_expiry") || null,
@@ -102,4 +105,11 @@ export async function recordKitchenContact(kitchenId: string, channel: "phone" |
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target_kitchen: kitchenId, contact_channel: channel }),
   }).catch(() => null);
+}
+
+export async function saveKitchenFulfillment(id: string, data: FormData) {
+  if (!isOfferId(id)) redirect("/kitchen");
+  await write("/kitchen/fulfillment/" + id, "rpc/save_fulfillment", "POST", {
+    target_kitchen: id, options: readFulfillment(data),
+  });
 }

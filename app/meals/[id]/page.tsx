@@ -7,6 +7,8 @@ import Link from "next/link";
 import { selectMeal } from "../../cart/actions";
 import { toggleFavourite } from "../../market-actions";
 import { notFound, redirect } from "next/navigation";
+import { mealFulfillment } from "../../fulfillment/options";
+import { fulfillmentLabels } from "../../fulfillment/data";
 import { requestBooking } from "../../bookings/actions";
 import { BookingSignIn } from "../../bookings/views";
 import { catalogueAccess, configured, money, pickupDate, supabase } from "../../catalogue/data";
@@ -84,8 +86,9 @@ export default async function MealPage({ params, searchParams }: {
     `/rest/v1/favourites?select=offer_id&offer_id=eq.${id}`, access.token,
   ) : [];
   const cartOffer = (await cookies()).get("ck_cart")?.value;
+  const fulfillment = await mealFulfillment(id);
   const replacing = Boolean(cartOffer && cartOffer !== offer.id);
-  const canBook = bookingOpen && offer.servings_remaining > 0
+  const canBook = fulfillment.options.length > 0 && bookingOpen && offer.servings_remaining > 0
     && Date.parse(offer.booking_cutoff_at) > now && offer.price_paise !== null;
 
   const hasApprovedPhoto = offer.photo_url !== null && Boolean(approvedPhotoUrl(offer.photo_url));
@@ -117,17 +120,22 @@ export default async function MealPage({ params, searchParams }: {
       <div className="meal-page-grid">
         <section className="meal-order" aria-labelledby="meal-order-heading">
           <div className="meal-order-heading">
-            <h2 id="meal-order-heading">Preorder for pickup</h2>
+            <h2 id="meal-order-heading">{fulfillment.configured ? "Preorder this meal" : "Preorder for pickup"}</h2>
             <span className={canBook ? "meal-status meal-status-open" : "meal-status"}>{bookingStatus}</span>
           </div>
-          <p className="meal-price">{totalPrice(offer)}{offer.total_paise !== null && <small> per serving</small>}</p>
-          {offer.price_paise !== null && <dl className="meal-price-breakdown">
+          <p className="meal-price">{fulfillment.configured && offer.price_paise !== null ? money.format(offer.price_paise / 100) : totalPrice(offer)}{offer.total_paise !== null && <small> per serving</small>}</p>
+          {!fulfillment.configured && offer.price_paise !== null && <dl className="meal-price-breakdown">
             <div><dt>Meal</dt><dd>{money.format(offer.price_paise / 100)}</dd></div>
             <div><dt>Service fee</dt><dd>{money.format(offer.fee_paise / 100)}</dd></div>
           </dl>}
           {error && <p className="notice notice-error" role="alert">{error}</p>}
           {canBook && <form action={selectMeal.bind(null, offer.id)}>
             <label>Servings<input name="quantity" type="number" min={1} max={Math.min(20, offer.servings_remaining)} defaultValue={1} required /></label>
+            {fulfillment.configured && <label>Fulfillment option<select name="preferred_fulfillment">
+              {fulfillment.options.map(option => <option key={option.kind} value={option.kind}>
+                {fulfillmentLabels[option.kind]}{option.kind !== "delivery" ? ` · ${option.label}` : ""} · {money.format(option.fee / 100)} per order
+              </option>)}
+            </select></label>}
             {replacing && <>
               <input type="hidden" name="previous_offer" value={cartOffer} />
               <label className="inline-check"><input type="checkbox" name="replace" value="yes" required /> Replace the meal in my cart</label>
@@ -141,25 +149,30 @@ export default async function MealPage({ params, searchParams }: {
           {canBook && access && (access.admin || access.kitchens.length > 0) && (
             <p>Use a student account to request a meal. <Link href="/bookings">Switch accounts</Link></p>
           )}
-          {canBook && access && !access.admin && !access.kitchens.length && offer.price_paise !== null && (
+          {!fulfillment.configured && canBook && access && !access.admin && !access.kitchens.length && offer.price_paise !== null && (
             <form action={requestBooking.bind(null, offer.id, retryKey ?? randomUUID(), {
               price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
               start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at,
-            })}>
+            }, fulfillment.options)}>
               <label>Pickup name<input name="handoff_name" autoComplete="name" required maxLength={100} /></label>
               <SubmitButton>Request booking</SubmitButton>
             </form>
           )}
           {!canBook && <Link className="secondary-button meal-browse" href={browse}>Browse available meals</Link>}
-          {canBook && <p className="meal-order-note">Wait for the kitchen to confirm before heading to pickup.</p>}
+          {canBook && <p className="meal-order-note">Wait for the kitchen to confirm before making handoff plans.</p>}
         </section>
 
         <div className="meal-information">
           <section className="meal-pickup" aria-labelledby="meal-pickup-heading">
-            <h2 id="meal-pickup-heading"><InterfaceIcon name="bag" />Pickup details</h2>
+            <h2 id="meal-pickup-heading"><InterfaceIcon name="bag" />Fulfillment options</h2>
             <dl>
-              <div><dt><InterfaceIcon name="pin" />Pickup point</dt><dd>{offer.pickup_location}</dd></div>
-              <div><dt><InterfaceIcon name="clock" />Pickup window</dt><dd>{pickupWindow}</dd></div>
+              {fulfillment.configured ? fulfillment.options.map(option => <div key={option.kind}>
+                <dt>{fulfillmentLabels[option.kind]}</dt><dd>{option.label} · {money.format(option.fee / 100)} per order</dd>
+                <dd>{pickupDate.formatRange(new Date(option.starts_at), new Date(option.ends_at))} IST</dd>
+                {option.address && <dd>{option.address}</dd>}
+                {option.instructions && <dd>{option.instructions}</dd>}
+              </div>) : <><div><dt><InterfaceIcon name="pin" />Pickup point</dt><dd>{offer.pickup_location}</dd></div>
+              <div><dt><InterfaceIcon name="clock" />Pickup window</dt><dd>{pickupWindow}</dd></div></>}
               <div><dt><InterfaceIcon name="orders" />Order by</dt><dd>{cutoff}</dd></div>
             </dl>
           </section>

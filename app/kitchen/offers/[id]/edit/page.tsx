@@ -1,3 +1,4 @@
+import { kitchenOptions } from "../../../../fulfillment/options";
 import Link from "next/link";
 import { OfferDetails, OfferPhoto } from "../../../../catalogue/offer-details";
 import { AccessDenied, StatusChip, Workspace, workspaceAccess, WorkspaceNotice, workspaceOffer } from "../../../../catalogue/workspace";
@@ -12,13 +13,14 @@ export default async function EditOffer({ params, searchParams }: {
   if (!access || !isOfferId(id)) return <AccessDenied />;
   const { offer, now } = await workspaceOffer(access, id);
   if (!offer) return <AccessDenied />;
+  const fulfillment = await kitchenOptions(offer.kitchen.id, access.token);
   const { error } = await searchParams;
   const draft = offer.status === "draft" && !offer.kitchen.suspended;
   return (
     <Workspace title={draft ? "Edit draft" : offer.meal.name}>
       <WorkspaceNotice error={error} />
       <StatusChip status={offer.status} />
-      {draft ? <OfferEditorForm kitchen={offer.kitchen} meals={[offer.meal]} offer={offer} path={`/kitchen/offers/${id}/edit`} />
+      {draft ? <OfferEditorForm kitchen={offer.kitchen} fulfillment={fulfillment} meals={[offer.meal]} offer={offer} path={`/kitchen/offers/${id}/edit`} />
         : <article className="card"><OfferPhoto offer={offer} /><OfferDetails offer={offer} now={now} />
           {offer.status === "published" && <Link href={`/offers/${id}`}>View public offer</Link>}</article>}
     </Workspace>

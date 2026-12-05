@@ -2,12 +2,16 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { catalogueAccess, money, pickupDate, pickupTime, supabase } from "../catalogue/data";
+import { catalogueAccess, supabase } from "../catalogue/data";
 import { requestBooking } from "../bookings/actions";
 import { BookingSignIn } from "../bookings/views";
 import { liveBookingEnabled, loadPublicOffer, isOfferId } from "../meals/data";
 import { preorderIssue } from "../cart/availability";
-import { SubmitButton } from "../submit-button";
+import { mealFulfillment } from "../fulfillment/options";
+import type { SavedAddress } from "../fulfillment/data";
+import { cashCollectionEnabled } from "../payments/data";
+import { paymentFlags } from "../payments/flags";
+import { CheckoutOptions } from "./options-form";
 
 export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ error?: string; key?: string }> }) {
   const jar = await cookies();
@@ -26,30 +30,28 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   if (!offer || offer.price_paise === null || offer.total_paise === null) redirect("/cart");
   const issue = preorderIssue(offer, quantity, now, enabled);
   const available = !issue;
+  const [{ options }, addresses, cash] = await Promise.all([
+    mealFulfillment(id),
+    access ? supabase<SavedAddress[]>("/rest/v1/customer_addresses?select=id,label,postal_code&order=label", access.token) : [],
+    cashCollectionEnabled(),
+  ]);
+  const payment = paymentFlags();
+  const student = access && !access.admin && !access.kitchens.length;
+  const action = available && student ? requestBooking.bind(
+    null, offer.id, cartKey && isOfferId(cartKey) ? cartKey : key && isOfferId(key) ? key : randomUUID(),
+    { price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
+      start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at, quantity },
+    options,
+  ) : undefined;
   return <main className="narrow-page"><nav><Link href="/cart">Back to cart</Link></nav><header className="marketplace-heading"><h1>Review your preorder</h1></header>
     <section className="card"><h2>{offer.meal.name}</h2><p>{offer.kitchen.name} · {quantity} {quantity === 1 ? "serving" : "servings"}</p>
-      <dl className="checkout-lines">
-        <div><dt>Meal</dt><dd>{money.format(offer.price_paise * quantity / 100)}</dd></div>
-        <div><dt>Pickup fees</dt><dd>{money.format(offer.fee_paise * quantity / 100)}</dd></div>
-        <div><dt>Total</dt><dd><strong>{money.format(offer.total_paise * quantity / 100)}</strong></dd></div>
-      </dl>
-      <div className="pickup-ticket">
-        <p><strong>Pickup</strong> · {offer.pickup_location}</p>
-        <p>{pickupDate.format(new Date(offer.pickup_starts_at))}–{pickupTime.format(new Date(offer.pickup_ends_at))} IST</p>
-      </div>
-      <p>Wait for the kitchen to confirm before travelling. Payment is arranged at pickup.</p>
+      <p>Wait for the kitchen to confirm your booking before travelling.</p>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
+      <CheckoutOptions preferred={jar.get("ck_cart_fulfillment")?.value} options={options} addresses={addresses} quantity={quantity} price={offer.price_paise}
+        online={payment.online && offer.price_paise > 0} qr={payment.qr || payment.testQr} cash={cash} action={action} />
       {issue && <p className="notice" role="status">{issue} <Link href="/cart">Return to cart</Link>.</p>}
       {available && !access && <BookingSignIn path="/checkout" />}
-      {available && access && (access.admin || access.kitchens.length > 0) && <p>Use a student account to request this preorder.</p>}
-      {available && access && !access.admin && !access.kitchens.length && <form action={requestBooking.bind(null, offer.id, cartKey && isOfferId(cartKey) ? cartKey : key && isOfferId(key) ? key : randomUUID(), {
-        price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
-        start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at, quantity,
-      })}>
-        <label>Pickup name<input name="handoff_name" required maxLength={100} autoComplete="name" /></label>
-        <input type="hidden" name="source" value="checkout" />
-        <SubmitButton>Request preorder</SubmitButton>
-      </form>}
+      {available && access && !student && <p>Use a student account to request this preorder.</p>}
     </section>
   </main>;
 }

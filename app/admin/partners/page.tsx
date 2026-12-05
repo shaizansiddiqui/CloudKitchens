@@ -4,15 +4,17 @@ import { catalogueAccess, pickupDate, supabase, type Kitchen } from "../../catal
 import { publishPlan, removeKitchenContact, reviewPartner, saveFeatures, saveKitchenContact } from "../../market-actions";
 import { type Plan } from "../../market-data";
 import { FormFeedback, type FeedbackParams } from "../../market-views";
+import { FulfillmentPreview } from "../../fulfillment/fields";
+import type { KitchenOption } from "../../fulfillment/data";
 import { SubmitButton } from "../../submit-button";
 
-type Application = { id: string; kitchen_name: string; locality: string; registration_number: string | null; registration_expiry: string | null; status: string };
+type Application = { fulfillment: KitchenOption[] | null; id: string; kitchen_name: string; locality: string; registration_number: string | null; registration_expiry: string | null; status: string };
 type Audit = { id: number; action: string; resource_id: string | null; happened_at: string };
 
 export default async function AdminPartners({ searchParams }: { searchParams: Promise<FeedbackParams> }) {
   const access = await catalogueAccess();
   const data = access?.admin ? await Promise.all([
-    supabase<Application[]>("/rest/v1/partner_applications?select=id,kitchen_name,locality,registration_number,registration_expiry,status&order=submitted_at.desc", access.token),
+    supabase<Application[]>("/rest/v1/partner_applications?select=id,kitchen_name,locality,registration_number,registration_expiry,status,fulfillment&order=submitted_at.desc", access.token),
     supabase<Plan[]>("/rest/v1/meal_plans?select=*&order=name", access.token),
     supabase<{ mode: string; list_meal_plans: boolean }[]>("/rest/v1/marketplace_features?select=mode,list_meal_plans", access.token),
     supabase<Audit[]>("/rest/v1/marketplace_audit?select=id,action,resource_id,happened_at&order=id.desc&limit=30", access.token),
@@ -31,6 +33,7 @@ export default async function AdminPartners({ searchParams }: { searchParams: Pr
       <div className="market-grid">{data[0].map(entry => <article className="card" key={entry.id}>
         <h3>{entry.kitchen_name}</h3><p>{entry.locality} · {entry.status}</p>
         <p>Registration: {entry.registration_number ?? "Not supplied"}{entry.registration_expiry && ` · expires ${entry.registration_expiry}`}</p>
+        {entry.fulfillment && <FulfillmentPreview options={entry.fulfillment} admin />}
         {entry.status === "pending" && <div className="hero-actions">
           <form action={reviewPartner.bind(null, entry.id, true)}><SubmitButton>Approve</SubmitButton></form>
           <form action={reviewPartner.bind(null, entry.id, false)}><SubmitButton className="secondary-button">Reject</SubmitButton></form>

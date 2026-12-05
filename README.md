@@ -167,3 +167,5 @@ Keep provider credentials in Supabase, outside the application environment.
 - Use approved offer photos from public Supabase Storage or configure explicit controlled HTTPS origins in `OFFER_PHOTO_ORIGINS`. Existing photos on other hosts will be hidden until migrated or their host is approved.
 - Verify production JWT signing-key rotation and use a short access-token expiry. The app revokes the current Supabase session on sign-out, and previously issued access tokens expire according to the provider configuration. Confirm auth redirect origins and effective CORS and response headers on the deployed host.
 - Keep `supabase/seed.sql` out of production. Check for demo identities and verify provider password hashing, OTP rate limits, audit-log redaction, and key rotation in the deployed project. There is no active payment webhook in this checkout.
+
+See [Fulfillment and payments](docs/fulfillment-payments.md) for the staging walkthrough, rollout flags, reconciliation, and launch checklist.

@@ -64,6 +64,7 @@ export type Meal = {
   dietary_notes: string | null; allergen_notes: string | null;
 };
 export type Offer = {
+  fulfillment_kinds: import("../fulfillment/data").ConfiguredKind[] | null;
   id: string; service_date: string; pickup_starts_at: string; pickup_ends_at: string;
   booking_cutoff_at: string; pickup_location: string; price_paise: number | null;
   fee_paise: number; total_paise: number | null; capacity: number; servings_remaining: number;
@@ -71,7 +72,7 @@ export type Offer = {
   status: "draft" | "pending" | "published" | "hidden"; meal: Meal; kitchen: Kitchen;
 };
 
-export const offerSelect = "id,service_date,pickup_starts_at,pickup_ends_at,booking_cutoff_at,pickup_location,price_paise,fee_paise,total_paise,capacity,servings_remaining,photo_url,status,meal:meals!inner(id,name,contents,portion,dietary_notes,allergen_notes),kitchen:kitchens!inner(id,name,locality,suspended)";
+export const offerSelect = "id,fulfillment_kinds,service_date,pickup_starts_at,pickup_ends_at,booking_cutoff_at,pickup_location,price_paise,fee_paise,total_paise,capacity,servings_remaining,photo_url,status,meal:meals!inner(id,name,contents,portion,dietary_notes,allergen_notes),kitchen:kitchens!inner(id,name,locality,suspended)";
 export const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 export const pickupDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",

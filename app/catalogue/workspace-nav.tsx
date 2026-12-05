@@ -7,6 +7,7 @@ const adminLinks = [
   ["/admin", "Overview"],
   ["/admin/offers", "Offer approvals"],
   ["/admin/partners", "Partners and features"],
+  ["/admin/payments", "Bills and payments"],
   ["/admin/pilot", "Pilot results"],
 ] as const;
 

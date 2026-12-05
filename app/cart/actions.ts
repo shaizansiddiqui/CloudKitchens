@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { mealFulfillment } from "../fulfillment/options";
 import { isOfferId, liveBookingEnabled, loadPublicOffer } from "../meals/data";
 
 export async function selectMeal(id: string, data: FormData) {
@@ -13,6 +14,10 @@ export async function selectMeal(id: string, data: FormData) {
   if (!enabled || !offer || offer.price_paise === null || offer.servings_remaining < quantity || Date.parse(offer.booking_cutoff_at) <= now) {
     redirect(`/meals/${id}?error=This%20offer%20is%20unavailable%20for%20preorder.`);
   }
+  const fulfillment = String(data.get("preferred_fulfillment") ?? "");
+  if (fulfillment && !(await mealFulfillment(id)).options.some(option => option.kind === fulfillment)) {
+    redirect(`/meals/${id}?error=${encodeURIComponent("Choose an available fulfillment option.")}`);
+  }
   const jar = await cookies();
   const previous = jar.get("ck_cart")?.value;
   if (previous && previous !== id && (data.get("replace") !== "yes" || data.get("previous_offer") !== previous)) {
@@ -22,6 +27,8 @@ export async function selectMeal(id: string, data: FormData) {
   if (jar.get("ck_cart")?.value !== id || jar.get("ck_cart_quantity")?.value !== String(quantity)) {
     jar.set("ck_cart_key", randomUUID(), options);
   }
+  if (fulfillment) jar.set("ck_cart_fulfillment", fulfillment, options);
+  else if (previous !== id) jar.delete("ck_cart_fulfillment");
   jar.set("ck_cart", id, options);
   jar.set("ck_cart_quantity", String(quantity), options);
   redirect("/cart");
@@ -29,6 +36,6 @@ export async function selectMeal(id: string, data: FormData) {
 
 export async function clearCart() {
   const jar = await cookies();
-  for (const name of ["ck_cart", "ck_cart_quantity", "ck_cart_key"]) jar.delete(name);
+  for (const name of ["ck_cart", "ck_cart_quantity", "ck_cart_key", "ck_cart_fulfillment"]) jar.delete(name);
   redirect("/cart");
 }
