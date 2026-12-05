@@ -3,6 +3,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { headers } from "next/headers";
+import { createRedisClient } from "../../lib/redis";
 import { SupabaseError } from "../catalogue/data";
 
 const budget = {
@@ -36,29 +37,17 @@ export async function authAttempt(kind: keyof typeof budget, identity: string) {
     throw new Error("Authentication rate limiting is unavailable");
   }
 
-  const url = new URL(endpoint);
-  if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid rate limiter endpoint");
-
   const ip = (await headers()).get(ipHeader)?.trim();
   if (!ip || !isIP(ip)) throw new Error("Trusted client IP is unavailable");
 
   const digest = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
   const [accountLimit, ipLimit, ttl] = budget[kind];
-  const result = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify([
-      "EVAL", increment, 2,
-      `homefin:auth:${kind}:account:${digest(identity)}`,
-      `homefin:auth:${kind}:ip:${digest(ip)}`,
-      accountLimit, ipLimit, ttl,
-    ]),
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(3000),
-  });
-  if (!result.ok) throw new Error("Authentication rate limiting is unavailable");
-  const { result: allowed } = await result.json();
+  const redis = createRedisClient(endpoint, token);
+  const keys = [
+    `homefin:auth:${kind}:account:${digest(identity)}`,
+    `homefin:auth:${kind}:ip:${digest(ip)}`,
+  ];
+  const allowed = await redis.eval(increment, keys, [accountLimit, ipLimit, ttl]);
   if (allowed === 0) throw new SupabaseError(429);
   if (allowed !== 1) throw new Error("Authentication rate limiting is unavailable");
 }
