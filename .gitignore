@@ -1,5 +1,7 @@
 /node_modules/
 /.next/
+/.open-next/
+/.wrangler/
 /out/
 /.vercel/
 *.tsbuildinfo
@@ -8,6 +10,7 @@ npm-debug.log*
 
 .env*
 !.env.example
+.dev.vars*
 
 /supabase/.temp/
 /supabase/.branches/

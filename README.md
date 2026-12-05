@@ -31,13 +31,29 @@ Use a separate Supabase instance for each environment. Set `NEXT_PUBLIC_SUPABASE
 | --- | --- | --- |
 | Development | Local Supabase or a dedicated development project | Ignored `.env.local` |
 | Staging | Dedicated staging project | Vercel Preview, scoped to the staging branch |
-| Production | Dedicated production project | Vercel Production only |
+| Production | Dedicated production project | Cloudflare Worker build and runtime settings |
 
 Browser forms use Next.js server actions. The server calls Supabase Auth and PostgREST with the publishable key and, for signed-in requests, the user session token. Use synthetic data in development and staging. Keep actual environment files out of Git. The `NEXT_PUBLIC_` prefix makes values available to browser code, so use only the publishable key there. Store any future server-only credentials in the matching environment without the prefix. Redeploy after updating hosted values.
 
 Set `SITE_URL` to the canonical HTTPS origin in the production environment. The app uses it for canonical tags, breadcrumb URLs and `/sitemap.xml`. After deployment, check that the production homepage and sitemap return HTTP 200 without a hosting-level `X-Robots-Tag: noindex` header, and submit the sitemap through the verified site's Sitemaps report in Google Search Console.
 
-[Supabase environment management](https://supabase.com/docs/guides/deployment) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
+[Supabase environment management](https://supabase.com/docs/guides/deployment) · [Cloudflare Worker environment variables](https://developers.cloudflare.com/workers/configuration/environment-variables/)
+
+## Cloudflare Workers
+
+Use the Cloudflare Workers Free plan and a `workers.dev` HTTPS hostname or a domain you already own. The Worker uses OpenNext and serves the app's WebP files as static assets. It has no R2 or Cloudflare Images binding.
+
+```sh
+npm ci
+npm run cloudflare:build
+npm run cloudflare:preview
+```
+
+For production, configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SITE_URL` in both the Worker build environment and runtime settings. Set `AUTH_APP_URL` in the Worker runtime to the same HTTPS origin as `SITE_URL`. Use the corresponding origin and callback allowlist in Supabase Auth. Use the production values during any CLI build, including when a local `.env.local` exists.
+
+Before deploying, set `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `AUTH_RATE_LIMIT_SECRET` in the Worker runtime. Use a dedicated production Redis instance and store the token and rate-limit secret as Worker secrets. The Worker uses Cloudflare's `cf-connecting-ip` header for the client IP. For unpublished local preview settings, place runtime values in the ignored `.dev.vars` file.
+
+In Cloudflare Workers Builds, set the build command to `npm run cloudflare:build` and the deploy command to `npx opennextjs-cloudflare deploy --keep-vars`. Check the deployed homepage, `/api/health`, and signup and recovery with a real inbox before sharing the site. Check Worker CPU and request usage during the pilot. On Supabase Free, keep database exports off-site, back up approved photos separately, and test the restore in an isolated database.
 
 ## Recreate the local database
 

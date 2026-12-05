@@ -3,8 +3,8 @@ import { pageMetadata } from "./seo";
 import Image from "next/image";
 import Link from "next/link";
 import { configured } from "./catalogue/data";
-import { HeroLocation } from "./hero-location";
 import { HeroLens } from "./hero-lens";
+import { HeroLocation } from "./hero-location";
 import { NearbyKitchens } from "./kitchens/nearby-kitchens";
 import { InterfaceIcon } from "./interface-icon";
 import { MealCard } from "./meals/meal-card";
@@ -14,7 +14,6 @@ export const metadata = pageMetadata("/");
 
 export const dynamic = "force-dynamic";
 
-const hubs = ["Shamshad Market", "Medical Road", "Purani Chungi", "Sir Syed Nagar"];
 const filters = [
   ["Open dinner slots", "/explore?available=yes"],
   ["Biryani", "/explore?q=biryani"],
@@ -22,10 +21,29 @@ const filters = [
   ["Up to ₹100", "/explore?budget=100&sort=price"],
   ["Tiffin dabbas", "/tiffin"],
 ];
+const features = [
+  { icon: "kitchen", title: "Local kitchen menus", benefit: "Find home-style dishes from kitchens around AMU.", href: "/kitchens" },
+  { icon: "wallet", title: "Budget filters", benefit: "Set a maximum total so dinner fits what you planned to spend.", href: "/explore?sort=price" },
+  { icon: "pin", title: "Pickup areas", benefit: "Filter by neighbourhood to find a stop along your usual route.", href: "#meal-search" },
+  { icon: "orders", title: "Meal details", benefit: "Check serving sizes and any ingredient or allergen notes before you choose.", href: "/explore" },
+  { icon: "clock", title: "Pickup windows and status", benefit: "Plan when to collect and check that the kitchen has confirmed before heading out.", href: "/how-it-works" },
+  { icon: "tiffin", title: "Monthly tiffin listings", benefit: "Compare plans and contact a kitchen directly if you want a regular dinner option.", href: "/tiffin" },
+] as const;
+
 const steps = [
-  ["Browse Aaj Ka Menu", "Explore home-style meals from local kitchens and check the portion, ingredients, and full price."],
-  ["Pick Your Pickup Point", "Select a listed pickup window and check the location before you place your request."],
-  ["Collect Your Meal", "Once the kitchen confirms, head to the listed pickup point during your selected window."],
+  ["Choose a dinner", "Check the price, pickup point and time on the listing."],
+  ["Request a serving", "Sign in and enter the name you’ll give at pickup."],
+  ["Check for confirmation", "Open My bookings and wait for the kitchen to confirm before you leave."],
+  ["Pick up your meal", "Go during your confirmed window and give the kitchen your pickup name."],
+];
+
+const faqs = [
+  ["Do I need an account to see the menu?", "Anyone can browse. Sign in when you’re ready to request a serving."],
+  ["Does sending a request confirm my dinner?", "The kitchen needs to accept it first. My bookings shows your status and the response deadline."],
+  ["Does Homefin deliver to hostels?", "Homefin uses scheduled pickup. Check the pickup address and time on the meal listing before you request it."],
+  ["What if I have a food allergy?", "Read the ingredients and allergen notes on the meal page. If details are missing, confirm them with the kitchen before ordering."],
+  ["What if I can’t pick up my dinner?", "Open My bookings to see whether you can still cancel online. After the cutoff, use Get help with this booking."],
+  ["Why can’t I request a meal?", "The meal may have sold out or passed its booking cutoff. If bookings are paused, you can still browse and manage any existing bookings."],
 ];
 
 async function loadHomeCatalogue() {
@@ -44,15 +62,28 @@ export default function HomePage() {
   return (
     <main className="campus-home">
       <section className="campus-hero" aria-labelledby="hero-heading">
-        <Image src="/campus/bab-e-syed-hd.webp" alt="" fill preload sizes="100vw" className="campus-gate" />
+        <Image src="/campus/bab-e-syed-hd.webp" alt="" fill sizes="100vw" className="campus-gate" />
         <div className="campus-container campus-hero-layout">
           <div className="campus-hero-copy">
+            <h1 className="campus-hero-title" id="hero-heading">A dinner that tastes like home, without the last-minute scramble.</h1>
+            <p>Find home-style meals near AMU and see the price, pickup point and time before you request a serving.</p>
+            <Link className="campus-button" href="/explore">Browse dinners <InterfaceIcon name="arrow" /></Link>
             <HeroLocation />
-            <h1 className="campus-hero-title" id="hero-heading">Ghar ka swaad,<br /> campus ke paas</h1>
-            <p>Home-style dinners from local kitchens, ready for pickup near AMU</p>
-            <p className="campus-urdu" lang="ur" dir="rtl">گھر کا کھانا · علی گڑھ کی تہذیب و روایت</p>
           </div>
-          <form action="/explore" className="campus-search" aria-label="Find campus meals">
+          <figure className="campus-dinner-photo">
+            <Image src="/food/home-thali-cutout.webp" alt="A thali with dal, rice, chapati and vegetables" fill preload sizes="(max-width: 760px) 288px, (max-width: 1050px) 42vw, 464px" />
+          </figure>
+        </div>
+        <HeroLens />
+      </section>
+
+      <section className="campus-section campus-menu" aria-labelledby="featured">
+        <div className="campus-container">
+          <div className="campus-section-heading">
+            <div><h2 id="featured">Aaj Ka Menu</h2><p>See what local kitchens are listing, with prices and pickup times on each meal.</p></div>
+            <Link href="/explore">View all meals <InterfaceIcon name="arrow" /></Link>
+          </div>
+          <form id="meal-search" action="/explore" className="campus-search" aria-label="Find campus meals">
             <label className="campus-search-field">
               <InterfaceIcon name="pin" />
               <span className="visually-hidden">Pickup area</span>
@@ -68,67 +99,69 @@ export default function HomePage() {
             </label>
             <button className="campus-button" type="submit">Find meals</button>
           </form>
-          <div className="campus-choices">
-            <Link className="campus-choice" href="/explore">
-              <div>
-                <h2>Dinner pickup</h2>
-                <p>Choose a meal and an evening pickup slot</p>
-                <span className="campus-choice-action">Browse meals <InterfaceIcon name="arrow" /></span>
-              </div>
-              <div className="campus-choice-photo"><Image src="/food/home-thali.webp" alt="A thali with dal, rice, chapati and vegetables" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
-            </Link>
-            <Link className="campus-choice" href="/tiffin">
-              <div>
-                <h2>Monthly tiffin</h2>
-                <p>Compare dabba plans from nearby kitchens</p>
-                <span className="campus-choice-action">Browse plans <InterfaceIcon name="arrow" /></span>
-              </div>
-              <div className="campus-choice-photo"><Image src="/food/tiffin-dabba.webp" alt="A stacked stainless-steel tiffin carrier" fill sizes="(max-width: 760px) 40vw, 210px" /></div>
-            </Link>
-          </div>
+          <nav className="campus-filters" aria-label="Quick meal filters">
+            {filters.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          </nav>
+          <Suspense fallback={<p className="campus-empty" role="status">Loading listed meals…</p>}>
+            <HomeCatalogue catalogue={catalogue} />
+          </Suspense>
         </div>
-        <HeroLens />
       </section>
 
-      <nav className="campus-filter-bar" aria-label="Quick meal filters">
-        <div className="campus-container campus-filter-layout">
-          <div className="campus-filters">{filters.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</div>
+      <section className="campus-section campus-problem" aria-labelledby="dinner-problem">
+        <div className="campus-container campus-story-split">
+          <h2 id="dinner-problem">Dinner is one more thing to figure out after class.</h2>
+          <p>When a lecture runs late, even finding out what’s still available takes time. Calling around for a menu, stretching your budget when the price changes, or walking over to find dinner has sold out all cut into the evening you had planned.</p>
         </div>
-      </nav>
+      </section>
 
-      <Suspense fallback={<div className="campus-live-placeholder" role="status"><span className="visually-hidden">Loading meals and kitchens</span></div>}>
-        <HomeCatalogue catalogue={catalogue} />
-      </Suspense>
-
-      <section className="campus-section" aria-labelledby="pickup-areas">
-        <div className="campus-container">
-          <div className="campus-section-heading">
-            <div><h2 id="pickup-areas">Find meals by pickup area</h2><p>Look for a pickup point on your route around campus.</p></div>
+      <section className="campus-section" aria-labelledby="why-homefin">
+        <div className="campus-container campus-story-split">
+          <div>
+            <h2 id="why-homefin">Plan dinner around your day with Homefin.</h2>
+            <p>Compare what’s cooking near campus before you decide where to go.</p>
           </div>
-          <div className="campus-hubs">
-            {hubs.map(hub => <Link key={hub} href={`/explore?q=${encodeURIComponent(hub)}`}><InterfaceIcon name="pin" />{hub}</Link>)}
-          </div>
+          <ul className="campus-feature-list">
+            {features.map(({ icon, title, benefit, href }) => (
+              <li key={title}>
+                <span className="campus-tile"><InterfaceIcon name={icon} /></span>
+                <div><h3><Link href={href}>{title}</Link></h3><p>{benefit}</p></div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section className="campus-section campus-pickup" aria-labelledby="pickup">
         <div className="campus-container">
-          <div className="campus-pickup-heading"><h2 id="pickup">How Campus Pickup Works</h2><p className="campus-urdu" lang="ur" dir="rtl">آسان اور تیز رفتار سروس · ہاسٹل کے اوقات کے مطابق</p></div>
-          <ol className="campus-grid">{steps.map(([title, description], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>)}</ol>
-          <p><Link href="/how-it-works">Read the full pickup guide</Link></p>
+          <h2 id="pickup">How dinner pickup works</h2>
+          <ol className="campus-steps">{steps.map(([title, description], index) => (
+            <li key={title}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
+          ))}</ol>
+          <p><Link href="/how-it-works">Read the pickup guide</Link></p>
         </div>
       </section>
 
-      <section className="campus-section" aria-labelledby="partner">
-        <div className="campus-container"><div className="campus-partner">
-          <div><h2 id="partner">Cook for AMU Students</h2><p>Run a home kitchen, mess or tiffin service in Aligarh? Apply to serve ghar ka khana to students around campus.</p></div>
-          <Link className="campus-button" href="/partner">Register your kitchen <InterfaceIcon name="kitchen" /></Link>
-        </div></div>
+      <section className="campus-section" aria-labelledby="home-faq">
+        <div className="campus-container campus-story-split">
+          <div><h2 id="home-faq">Questions before you order?</h2><Link href="/help">Visit help and support</Link></div>
+          <div className="campus-faq">
+            {faqs.map(([question, answer]) => (
+              <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="campus-section campus-close" aria-labelledby="dinner-cta">
+        <div className="campus-container">
+          <h2 id="dinner-cta">Make a plan for dinner before you leave class.</h2>
+          <Link className="campus-button" href="/explore">Browse dinners <InterfaceIcon name="arrow" /></Link>
+        </div>
       </section>
     </main>
   );
 }
-
 
 async function HomeCatalogue({ catalogue: pending }: { catalogue: ReturnType<typeof loadHomeCatalogue> }) {
   const catalogue = await pending;
@@ -137,35 +170,25 @@ async function HomeCatalogue({ catalogue: pending }: { catalogue: ReturnType<typ
 
   return (
     <>
-      <section className="campus-section campus-menu" aria-labelledby="featured">
-        <div className="campus-container">
-          <div className="campus-section-heading">
-            <div><h2 id="featured">Aaj Ka Menu <span lang="hi">· आज का खाना</span></h2><p>Fresh dinner batches from local Aligarh kitchens for campus pickup.</p></div>
-            <Link href="/explore">View all meals <InterfaceIcon name="arrow" /></Link>
-          </div>
-          {catalogue && !catalogue[1] && <p className="notice booking-paused">Preorders are paused. You can still browse current offers.</p>}
-          {!catalogue ? <p className="campus-empty">The meal catalogue is unavailable right now. <Link href="/explore">Try the catalogue</Link>.</p>
-            : !offers.length ? <p className="campus-empty">No meals are currently listed. Check back for upcoming pickup times.</p>
-            : <div className="campus-grid">{offers.slice(0, 3).map(offer => <MealCard key={offer.id} offer={offer} now={catalogue[0].now} bookingOpen={catalogue[1]} />)}</div>}
-        </div>
-      </section>
+      {catalogue && !catalogue[1] && <p className="notice booking-paused">Preorders are paused. You can still browse current offers.</p>}
+      {!catalogue ? <p className="campus-empty">The meal catalogue is unavailable right now. <Link href="/explore">Try the catalogue</Link>.</p>
+        : !offers.length ? <p className="campus-empty">No meals are currently listed. Check back for upcoming pickup times.</p>
+        : <div className="campus-grid">{offers.slice(0, 3).map(offer => <MealCard key={offer.id} offer={offer} now={catalogue[0].now} bookingOpen={catalogue[1]} />)}</div>}
 
-      <section className="campus-section" aria-labelledby="kitchens">
-        <div className="campus-container">
-          <div className="campus-section-heading">
-            <div><h2 id="kitchens">Kitchens Around AMU</h2><p>Explore menus from family kitchens and mess services around campus.</p></div>
-            <Link href="/kitchens">Explore kitchens <InterfaceIcon name="arrow" /></Link>
-          </div>
-          {kitchens.length ? <NearbyKitchens className="campus-grid" limit={3} cards={kitchens.map(kitchen => ({
-            id: kitchen.id,
-            locality: kitchen.locality,
-            content: <article className="campus-panel campus-kitchen">
-              <span className="campus-tile"><InterfaceIcon name="kitchen" /></span>
-              <h3>{kitchen.name}</h3><p>{kitchen.locality}</p>
-              <Link href={`/kitchens/${kitchen.id}`}>View menu <InterfaceIcon name="arrow" /></Link>
-            </article>,
-          }))} /> : <p className="campus-empty">Kitchens with upcoming meals appear here.</p>}
+      <section className="campus-listed-kitchens" aria-labelledby="kitchens">
+        <div className="campus-section-heading">
+          <div><h2 id="kitchens">Kitchens Around AMU</h2><p>Explore menus from family kitchens and mess services around campus.</p></div>
+          <Link href="/kitchens">Explore kitchens <InterfaceIcon name="arrow" /></Link>
         </div>
+        {kitchens.length ? <NearbyKitchens className="campus-grid" limit={3} cards={kitchens.map(kitchen => ({
+          id: kitchen.id,
+          locality: kitchen.locality,
+          content: <article className="campus-panel campus-kitchen">
+            <span className="campus-tile"><InterfaceIcon name="kitchen" /></span>
+            <h3>{kitchen.name}</h3><p>{kitchen.locality}</p>
+            <Link href={`/kitchens/${kitchen.id}`}>View menu <InterfaceIcon name="arrow" /></Link>
+          </article>,
+        }))} /> : <p className="campus-empty">Kitchens with upcoming meals appear here.</p>}
       </section>
     </>
   );

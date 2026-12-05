@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
+  ...(process.env.HOMEFIN_CLOUDFLARE_BUILD === "1" && {
+    images: { unoptimized: true },
+  }),
   async headers() {
     return [{
       source: "/:path*",
