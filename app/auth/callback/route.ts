@@ -8,7 +8,7 @@ import { saveSession, type Session } from "../session";
 export async function GET(request: NextRequest) {
   const origin = process.env.AUTH_APP_URL || request.nextUrl.origin;
   const jar = await cookies();
-  const [flow, verifier, next] = (jar.get(oauthCookie)?.value ?? "").split("|");
+  const [verifier, next] = (jar.get(oauthCookie)?.value ?? "").split("|");
   const destination = authDestination(next, "/explore");
   const code = request.nextUrl.searchParams.get("code");
   const failure = () => NextResponse.redirect(new URL(
@@ -16,8 +16,7 @@ export async function GET(request: NextRequest) {
     origin,
   ));
 
-  if (!flow || flow !== request.nextUrl.searchParams.get("flow") || !verifier) return failure();
-
+  if (!verifier) return failure();
   jar.delete(oauthCookie);
   if (!code) return failure();
 

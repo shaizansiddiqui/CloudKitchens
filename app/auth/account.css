@@ -202,29 +202,18 @@
 
 .auth-providers {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
 }
 .auth-providers button { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-width: 0; padding-inline: 4px; color: var(--ink); font-size: 0.76rem; }
+.auth-panel:has(.auth-providers button[aria-busy="true"]) > .auth-previous-error { display: none; }
 .auth-provider-icon { flex: none; width: 14px; height: 14px; }
-.auth-phone-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  width: fit-content;
-  margin-inline: auto;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: underline;
-}
-.auth-phone-link:hover { color: var(--auth-accent); }
 .auth-divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-block: 0 12px;
+  margin-block: 12px;
   color: var(--muted);
   font-size: 0.68rem;
   font-weight: 700;
@@ -232,7 +221,6 @@
   text-transform: uppercase;
 }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--stone); }
-.auth-phone-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 22rem) {
   body:has(.auth-page) .site-header-inner { column-gap: 4px; }

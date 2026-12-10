@@ -98,10 +98,8 @@ export async function startSocialSignIn(data: FormData) {
   const settings = await supabase<{ external?: Record<string, boolean> }>("/auth/v1/settings").catch(() => null);
   if (!settings?.external?.[provider]) return fail(providerName + " sign-in is currently unavailable.");
 
-  const flow = randomBytes(16).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const callback = new URL("/auth/callback", origin);
-  callback.searchParams.set("flow", flow);
   const authorize = new URL("/auth/v1/authorize", service);
   authorize.search = new URLSearchParams({
     provider,
@@ -110,7 +108,7 @@ export async function startSocialSignIn(data: FormData) {
     code_challenge_method: "s256",
   }).toString();
 
-  (await cookies()).set(oauthCookie, [flow, verifier, destination].join("|"), {
+  (await cookies()).set(oauthCookie, [verifier, destination].join("|"), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -118,40 +116,4 @@ export async function startSocialSignIn(data: FormData) {
     maxAge: 600,
   });
   redirect(authorize.toString());
-}
-
-type PhoneState = { phone: string; sent: boolean; error: string };
-
-export async function phoneSignIn(destination: string, previous: PhoneState, data: FormData): Promise<PhoneState> {
-  const intent = data.get("intent");
-  if (intent === "change") return { phone: "", sent: false, error: "" };
-  const entered = String(data.get("phone") ?? "").trim().replace(/[\s()-]/g, "");
-  const phone = /^\d{10}$/.test(entered) ? "+91" + entered : entered;
-  const failure = (error: string) => ({ ...previous, error });
-
-  if (!/^\+[1-9]\d{7,14}$/.test(phone)) return failure("Enter a 10-digit Indian mobile number or include your country code.");
-  if (intent !== "verify") {
-    try {
-      await authAttempt("delivery", phone);
-      await authRequest("otp", { phone, channel: "sms", create_user: true });
-      return { phone, sent: true, error: "" };
-    } catch (error) {
-      return failure(error instanceof SupabaseError && error.status === 429
-        ? "Wait a minute before requesting another code."
-        : "We could not send an SMS code. Check the number or try another sign-in method.");
-    }
-  }
-
-  const code = String(data.get("code") ?? "").trim();
-  if (!/^\d{6,10}$/.test(code)) return failure("Enter the code from your text message.");
-  try {
-    await authAttempt("verify", phone);
-    const session = await authRequest<Session>("verify", { phone, token: code, type: "sms" });
-    await saveSession(session);
-  } catch (error) {
-    return failure(error instanceof SupabaseError && error.status === 429
-      ? "Too many attempts. Wait a few minutes and try again."
-      : "This code could not be verified. Check it or request a new code.");
-  }
-  redirect(authDestination(destination, "/explore"));
 }
