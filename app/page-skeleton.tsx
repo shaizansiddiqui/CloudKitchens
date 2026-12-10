@@ -4,10 +4,14 @@ function Block({ size = "text" }: { size?: "text" | "short" | "heading" | "contr
   return <div className={`skeleton-block skeleton-block-${size}`} />;
 }
 
-function SkeletonPage({ children, className = "" }: { children: ReactNode; className?: string }) {
+function SkeletonPage({ children, className = "", status = "Loading page…" }: {
+  children: ReactNode;
+  className?: string;
+  status?: string;
+}) {
   return (
     <>
-      <p className="visually-hidden" role="status">Loading page…</p>
+      <p className="visually-hidden" role="status">{status}</p>
       <main className={`page-skeleton ${className}`} aria-busy="true">
         <div aria-hidden="true">{children}</div>
       </main>
@@ -64,6 +68,39 @@ export function AccountSkeleton() {
       <div className="card skeleton-account-layout">
         <div className="skeleton-stack skeleton-account-story"><Block size="heading" /><Block size="photo" /></div>
         <div className="skeleton-stack"><Block size="heading" /><Block /><Block size="row" /><Block size="row" /><Block size="control" /></div>
+      </div>
+    </SkeletonPage>
+  );
+}
+
+export function ProfileSkeleton() {
+  return (
+    <SkeletonPage className="profile-page" status="Loading your profile…">
+      <Heading />
+      <div className="skeleton-profile-links">
+        {[1, 2, 3, 4].map(item => <Block key={item} size="control" />)}
+      </div>
+      <div className="profile-layout">
+        <div>
+          <section className="skeleton-stack">
+            <Block size="short" />
+            <Block />
+            <div className="card skeleton-stack">
+              <Block size="short" /><Block size="row" /><Block size="control" />
+            </div>
+          </section>
+          <section className="skeleton-stack">
+            <Block size="short" /><Block />
+            <div className="card skeleton-stack">
+              <Block size="short" /><Block size="row" /><Block size="row" /><Block size="row" /><Block size="control" />
+            </div>
+          </section>
+        </div>
+        <div>
+          <section className="skeleton-stack">
+            <Block size="short" /><Block /><Block size="short" /><Block size="control" />
+          </section>
+        </div>
       </div>
     </SkeletonPage>
   );

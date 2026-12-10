@@ -1,16 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { catalogueAccess, supabase } from "./catalogue/data";
+import { accountSession, catalogueAccess, supabase } from "./catalogue/data";
 import { readFulfillment } from "./fulfillment/data";
 import { isOfferId } from "./meals/data";
 
 const field = (data: FormData, name: string) => String(data.get(name) ?? "").trim();
 
 async function write(path: string, endpoint: string, method: string, body?: object, admin = false, preference = "return=minimal") {
-  const access = await catalogueAccess();
+  const access = path === "/profile" ? await accountSession() : await catalogueAccess();
   if (!access) redirect("/sign-in?next=" + encodeURIComponent(path));
-  if (admin && !access.admin) redirect(path);
+  if (admin && (!("admin" in access) || !access.admin)) redirect(path);
   try {
     await supabase("/rest/v1/" + endpoint, access.token, {
       method,
@@ -30,8 +30,12 @@ export async function saveProfile(data: FormData) {
 }
 
 export async function addAddress(data: FormData) {
+  const postalCode = field(data, "postal_code");
   await write("/profile", "customer_addresses", "POST", {
-    postal_code: field(data, "postal_code") || null, accommodation: field(data, "accommodation"), label: field(data, "label"), details: field(data, "details"),
+    ...(postalCode ? { postal_code: postalCode } : {}),
+    accommodation: field(data, "accommodation"),
+    label: field(data, "label"),
+    details: field(data, "details"),
   });
 }
 

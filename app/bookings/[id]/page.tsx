@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { billing, canCollect, cashCollectionEnabled, endedBooking, paymentStatus, type PaymentPermission, userRpc } from "../../payments/data";
 import { CollectPayment, OnlinePayment, PaymentRefresh } from "../../payments/controls";
 import { paymentFlags } from "../../payments/flags";
+import { onlineMinimumPaise } from "../../payments/amount";
 import { nextHandoff, statusLabels } from "../handoff";
 import { catalogueAccess, money, pickupDate, supabase } from "../../catalogue/data";
 import { isOfferId } from "../../meals/data";
@@ -71,6 +72,7 @@ export default async function BookingPage({ params, searchParams }: {
   const staff = permissions?.staff;
   const forward = staff && active ? nextHandoff(booking) : undefined;
   const canPay = Boolean(bill?.amount && !payment && active);
+  const canPayOnline = flags.online && (bill?.amount ?? 0) >= onlineMinimumPaise;
   const canReview = student && booking.status === "collected";
   const [review] = canReview ? await supabase<(Review & { hidden: boolean })[]>(
     `/rest/v1/reviews?select=${reviewSelect},hidden&booking_id=eq.${id}`, access.token,
@@ -107,8 +109,10 @@ export default async function BookingPage({ params, searchParams }: {
         <p role="status">{bill.amount === 0 ? "No payment required" : paymentStatus(payment, booking.status, Boolean(attempt))}</p>
         <p><Link href={`/bookings/${id}/bill`}>{payment ? "View bill and receipt" : "View printable bill"}</Link></p>
         {payment && <p>This booking’s payment has been recorded.</p>}
-        {canPay && student && flags.online && <OnlinePayment booking={id} first={pay === "1"} testMode={flags.test} />}
-        {canPay && student && !flags.online && <p>{booking.payment_choice === "upi" && (flags.qr || flags.testQr)
+        {canPay && student && cash && booking.payment_choice === "cash" && !attempt
+          && <p>{booking.fulfillment_kind === "delivery" ? "Pay cash when your meal is delivered." : "Pay cash when you pick up your meal."}</p>}
+        {canPay && student && canPayOnline && <OnlinePayment booking={id} first={pay === "1"} testMode={flags.test} />}
+        {canPay && student && !canPayOnline && !(cash && booking.payment_choice === "cash") && <p>{booking.payment_choice === "upi" && (flags.qr || flags.testQr)
           ? "Ask kitchen staff for the order’s UPI QR at handoff." : "Arrange payment with kitchen staff at handoff."}</p>}
         {canPay && staff && canCollect(booking.status) && (cash || flags.qr || flags.testQr) &&
           <CollectPayment booking={id} amount={bill.amount} showCash={cash} showQr={flags.qr || flags.testQr}

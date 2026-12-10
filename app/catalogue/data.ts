@@ -42,20 +42,28 @@ export async function supabase<T>(path: string, token?: string, init?: RequestIn
   return response.status === 204 ? undefined as T : response.json();
 }
 
-export const catalogueAccess = cache(async () => {
+export const accountSession = cache(async () => {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!token) return null;
   try {
-    const { id } = await supabase<{ id: string }>("/auth/v1/user", token);
-    const [admins, assignments] = await Promise.all([
-      supabase<{ user_id: string }[]>(`/rest/v1/marketplace_admins?select=user_id&user_id=eq.${id}`, token),
-      supabase<{ kitchen_id: string }[]>(`/rest/v1/kitchen_staff?select=kitchen_id&user_id=eq.${id}`, token),
-    ]);
-    return { id, token, admin: admins.length > 0, kitchens: assignments.map(row => row.kitchen_id) };
+    const user = await supabase<{ id: string; email?: string; email_confirmed_at?: string;
+      identities?: { provider: string }[] }>("/auth/v1/user", token);
+    return { ...user, token };
   } catch (error) {
-    if (error instanceof SupabaseError && error.status === 401) return null;
+    if (error instanceof SupabaseError && (error.status === 401 || error.code === "bad_jwt" || error.code === "session_not_found")) return null;
     throw error;
   }
+});
+
+export const catalogueAccess = cache(async () => {
+  const session = await accountSession();
+  if (!session) return null;
+  const { id, token } = session;
+  const [admins, assignments] = await Promise.all([
+    supabase<{ user_id: string }[]>(`/rest/v1/marketplace_admins?select=user_id&user_id=eq.${id}`, token),
+    supabase<{ kitchen_id: string }[]>(`/rest/v1/kitchen_staff?select=kitchen_id&user_id=eq.${id}`, token),
+  ]);
+  return { id, token, admin: admins.length > 0, kitchens: assignments.map(row => row.kitchen_id) };
 });
 
 export type Kitchen = { id: string; name: string; locality: string; suspended: boolean };

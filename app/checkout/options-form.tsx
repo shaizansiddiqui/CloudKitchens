@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { fulfillmentLabels, type MealOption, type SavedAddress } from "../fulfillment/data";
+import { onlineMinimumPaise } from "../payments/amount";
 import { SubmitButton } from "../submit-button";
 
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
@@ -14,7 +15,7 @@ export function CheckoutOptions({ options, addresses, quantity, price, online, q
   const [kind, setKind] = useState(options.find(option => option.kind === preferred)?.kind ?? options[0]?.kind);
   const [saved, setSaved] = useState("");
   const [pin, setPin] = useState("");
-  const [payment, setPayment] = useState(online ? "online_later" : cash ? "cash" : qr ? "upi" : "handoff");
+  const [selectedPayment, setPayment] = useState<string>();
   const option = options.find(item => item.kind === kind);
   if (!option) return <p role="status">This meal has no available fulfillment windows.</p>;
   const delivery = kind === "delivery";
@@ -23,6 +24,18 @@ export function CheckoutOptions({ options, addresses, quantity, price, online, q
   const eligible = !delivery || Boolean(saved ? matchingAddresses.some(address => address.id === saved) : option.areas?.split(", ").includes(pin));
   const subtotal = price * quantity;
   const fee = option.fee * (kind === "legacy" ? quantity : 1);
+  const total = subtotal + fee;
+  const onlineAvailable = online && total >= onlineMinimumPaise;
+  const paymentOptions = [
+    ...(cash && total > 0 ? [{ value: "cash", label: delivery ? "Cash on delivery" : "Cash on pickup" }] : []),
+    ...(onlineAvailable ? [
+      { value: "online_now", label: "Pay online now with Razorpay" },
+      { value: "online_later", label: "Pay online later from My bookings" },
+    ] : []),
+    ...(qr && total > 0 ? [{ value: "upi", label: delivery ? "Pay by UPI on delivery" : "Pay by UPI at pickup" }] : []),
+  ];
+  const payment = paymentOptions.find(item => item.value === selectedPayment)?.value
+    ?? (cash && total > 0 ? "cash" : onlineAvailable ? "online_later" : paymentOptions[0]?.value);
   return <form action={action}>
     <fieldset><legend>How would you like to receive your meal?</legend>
       {pickupOptions.length > 0 && <label className="inline-check"><input type="radio" name="service" value="pickup"
@@ -59,15 +72,16 @@ export function CheckoutOptions({ options, addresses, quantity, price, online, q
     <dl className="checkout-lines" aria-live="polite">
       <div><dt>Meal subtotal ({quantity} × {money.format(price / 100)})</dt><dd>{money.format(subtotal / 100)}</dd></div>
       <div><dt>{delivery ? "Delivery" : "Pickup"} charge</dt><dd>{money.format(fee / 100)}</dd></div>
-      <div><dt>Total</dt><dd><strong>{money.format((subtotal + fee) / 100)}</strong></dd></div>
+      <div><dt>Total</dt><dd><strong>{money.format(total / 100)}</strong></dd></div>
     </dl>
     {action && <>
-      {(online || qr || cash) ? <fieldset><legend>Payment</legend>
-        {online && <><label className="inline-check"><input type="radio" name="payment" value="online_now" checked={payment === "online_now"} onChange={() => setPayment("online_now")} /> Pay online now</label>
-          <label className="inline-check"><input type="radio" name="payment" value="online_later" checked={payment === "online_later"} onChange={() => setPayment("online_later")} /> Pay online later from My bookings</label></>}
-        {qr && <label className="inline-check"><input type="radio" name="payment" value="upi" checked={payment === "upi"} onChange={() => setPayment("upi")} /> Pay by UPI at handoff</label>}
-        {cash && <label className="inline-check"><input type="radio" name="payment" value="cash" checked={payment === "cash"} onChange={() => setPayment("cash")} /> Pay cash at handoff</label>}
-      </fieldset> : <p>Payment is arranged with the kitchen at handoff.</p>}
+      {paymentOptions.length > 0 ? <fieldset><legend>Payment method</legend>
+        {paymentOptions.map(({ value, label }) => <label className="inline-check" key={value}>
+          <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} />
+          {label}
+        </label>)}
+        {payment === "online_now" && <p>We’ll reserve your servings before opening Razorpay. The kitchen still needs to confirm your booking.</p>}
+      </fieldset> : total > 0 && <p>Payment is arranged with the kitchen at handoff.</p>}
       <label>{delivery ? "Recipient name" : "Pickup name"}<input name="handoff_name" required maxLength={100} autoComplete="name" /></label>
       <input type="hidden" name="source" value="checkout" />
       <SubmitButton disabled={!eligible}>{payment === "online_now" ? "Reserve servings and pay" : "Request preorder"}</SubmitButton>

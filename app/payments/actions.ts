@@ -5,6 +5,7 @@ import { catalogueAccess, supabase } from "../catalogue/data";
 import { isOfferId } from "../meals/data";
 import { cashCollectionEnabled, type Attempt, type Payment, type PaymentPermission, userRpc } from "./data";
 import { paymentFlags } from "./flags";
+import { onlineMinimumPaise } from "./amount";
 import { verifyCheckout } from "./provider.mjs";
 import {
   activeAttempt, applyRefund, closeQr, createProviderAttempt, latestCheckoutOrder, paymentRpc, qrImage, razorpay, RazorpayRequestError,
@@ -33,7 +34,7 @@ export async function startPayment(booking: string, method: "online" | "qr", rep
       const [bill] = await supabase<{ amount: number }[]>(
         `/rest/v1/booking_bills?select=amount&booking_id=eq.${booking}`, session.access.token,
       );
-      if (!bill || !Number.isSafeInteger(bill.amount) || bill.amount < 100) {
+      if (!bill || !Number.isSafeInteger(bill.amount) || bill.amount < onlineMinimumPaise) {
         return { error: "Online Checkout requires an amount of at least ₹1.00." };
       }
     }

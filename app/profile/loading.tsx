@@ -1,1 +1,1 @@
-export { FormSkeleton as default } from "../page-skeleton";
+export { ProfileSkeleton as default } from "../page-skeleton";

@@ -48,7 +48,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
       <p>Wait for the kitchen to confirm your booking before travelling.</p>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       <CheckoutOptions preferred={jar.get("ck_cart_fulfillment")?.value} options={options} addresses={addresses} quantity={quantity} price={offer.price_paise}
-        online={payment.online && offer.price_paise > 0} qr={payment.qr || payment.testQr} cash={cash} action={action} />
+        online={payment.online} qr={payment.qr || payment.testQr} cash={cash} action={action} />
       {issue && <p className="notice" role="status">{issue} <Link href="/cart">Return to cart</Link>.</p>}
       {available && !access && <BookingSignIn path="/checkout" />}
       {available && access && !student && <p>Use a student account to request this preorder.</p>}

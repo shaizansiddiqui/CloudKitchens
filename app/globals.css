@@ -878,3 +878,70 @@ button, .primary-link, .category-links a {
   height: auto;
   background: white;
 }
+
+.profile-addresses {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+.profile-addresses li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--stone);
+}
+
+.profile-addresses li > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-addresses p {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+}
+
+.profile-page {
+  max-width: 58rem;
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.6fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+}
+
+.profile-layout section:first-child {
+  margin-top: 1rem;
+}
+
+.profile-name, .profile-email dd {
+  overflow-wrap: anywhere;
+}
+
+.profile-email {
+  margin-block: 0 1rem;
+}
+
+.profile-email dd span {
+  color: var(--secondary);
+}
+
+.profile-security-links {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin-block: 1rem;
+}
+
+@media (max-width: 640px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

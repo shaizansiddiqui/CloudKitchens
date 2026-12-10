@@ -1,5 +1,7 @@
 # Homefin fulfillment and payments
 
+Checkout can offer Cash on pickup (or Cash on delivery) alongside Razorpay. Cash is preselected when enabled. Students can open Razorpay immediately after placing a preorder or pay later from My bookings. Razorpay Checkout requires a bill of at least ₹1. Kitchen staff record cash against the bill at handoff.
+
 ## Test-mode walkthrough
 
 Use a disposable Supabase project with synthetic data. Apply the migrations, load the seed, and use the student, staff, and admin accounts in the README. Run the app with Node.js 22. Enable live booking only on that disposable project.

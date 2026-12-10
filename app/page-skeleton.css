@@ -53,3 +53,16 @@
 @media (max-width: 47.5rem) {
   .header-account-skeleton { display: none; }
 }
+
+.skeleton-profile-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 8rem));
+  gap: 0.5rem;
+  margin-block-end: 1.5rem;
+}
+
+@media (max-width: 380px) {
+  .skeleton-profile-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
