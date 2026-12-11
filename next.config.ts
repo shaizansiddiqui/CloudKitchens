@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   ...(process.env.HOMEFIN_CLOUDFLARE_BUILD === "1" && {
     images: { unoptimized: true },
   }),

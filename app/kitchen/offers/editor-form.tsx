@@ -6,6 +6,7 @@ import { FulfillmentPreview } from "../../fulfillment/fields";
 import { manageCatalogue } from "../../catalogue/actions";
 import { formDateTime, OfferFields } from "../../catalogue/fields";
 import type { Kitchen, Meal, Offer } from "../../catalogue/data";
+import { SubmitButton } from "../../submit-button";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
@@ -66,8 +67,8 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
           </label>)}
         </fieldset>}
         <div className="booking-actions">
-          <button name="intent" value="submit">Submit for approval</button>
-          <button className="secondary-button" name="intent" value="draft">Save draft</button>
+          <SubmitButton name="intent" value="submit">Submit for approval</SubmitButton>
+          <SubmitButton className="secondary-button" name="intent" value="draft">Save draft</SubmitButton>
         </div>
       </form>
       <aside className="card offer-preview" aria-label="Student offer preview">

@@ -3,6 +3,7 @@
 import { authAttempt } from "../auth/rate-limit";
 import { configuredKinds } from "../fulfillment/data";
 import { approvedPhotoUrl } from "./photo-url";
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -65,7 +66,7 @@ function offerDetails(data: FormData) {
     throw new FormError("Enter a valid whole-number capacity.");
   }
   const photo = value(data, "photo_url", false);
-  const photo_url = photo ? approvedPhotoUrl(photo) : null;
+  const photo_url = photo ? approvedPhotoUrl(photo) : undefined;
   if (photo && !photo_url) throw new FormError("Use an HTTPS photo URL from approved storage.");
   const fulfillmentKinds = data.getAll("fulfillment_kind");
   if (fulfillmentKinds.some(kind => !configuredKinds.some(known => known === kind))) {
@@ -88,6 +89,40 @@ async function write(table: string, token: string, body: object, filter?: string
   });
   if (rows.length !== 1) throw new FormError("The offer changed or you no longer have access. Refresh and try again.");
   return rows[0].id;
+}
+
+async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType<typeof catalogueAccess>>>,
+  kitchen: string, details: object, filter?: string) {
+  const photo = data.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) {
+    return write("daily_offers", access.token, details, filter);
+  }
+  if (photo.size > 5 * 1024 * 1024) throw new FormError("Choose a photo no larger than 5 MB.");
+  const signature = Buffer.from(await photo.slice(0, 12).arrayBuffer());
+  const extension = signature.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? "jpeg"
+    : signature.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? "png"
+      : signature.toString("ascii", 0, 4) === "RIFF" && signature.toString("ascii", 8, 12) === "WEBP" ? "webp" : null;
+  if (!extension) throw new FormError("Choose a JPEG, PNG or WebP image.");
+  const key = `offer-photos/${kitchen}/${access.id}/${randomUUID()}.${extension}`;
+  const photoUrl = new URL(`/storage/v1/object/public/${key}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
+  const uploadPath = `/storage/v1/object/${key}`;
+  try {
+    await supabase(uploadPath, access.token, {
+      method: "POST",
+      headers: { "Content-Type": `image/${extension}`, "x-upsert": "false" },
+      body: photo,
+    });
+  } catch {
+    throw new FormError("The photo couldn’t be uploaded. Choose the file again and retry.");
+  }
+  try {
+    return await write("daily_offers", access.token, { ...details, photo_url: photoUrl }, filter);
+  } catch (error) {
+    if (error instanceof FormError || (error instanceof SupabaseError && error.status >= 400 && error.status < 500)) {
+      await supabase(uploadPath, access.token, { method: "DELETE" }).catch(() => {});
+    }
+    throw error;
+  }
 }
 
 export async function signIn(data: FormData) {
@@ -199,7 +234,7 @@ export async function manageCatalogue(data: FormData) {
         throw new FormError("Select an assigned kitchen.");
       }
       const details = offerDetails(data);
-      await write("daily_offers", access.token, {
+      await writeOffer(data, access, kitchen_id, {
         ...details, kitchen_id, meal_id: id(data, "meal_id"),
         servings_remaining: details.capacity, status: data.get("intent") === "submit" ? "pending" : "draft",
       });
@@ -209,15 +244,20 @@ export async function manageCatalogue(data: FormData) {
       const target = `&id=eq.${offer}`;
       if (operation === "edit_draft") {
         const submit = data.get("intent") === "submit";
-        await write("daily_offers", access.token, { ...offerDetails(data), status: submit ? "pending" : "draft" },
-          `${target}&status=eq.draft${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`);
+        const filter = `${target}&status=eq.draft${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`;
+        const [draft] = await supabase<{ kitchen_id: string }[]>(`/rest/v1/daily_offers?select=kitchen_id${filter}`, access.token);
+        if (!draft) throw new FormError("This draft is unavailable. Refresh and try again.");
+        await writeOffer(data, access, draft.kitchen_id, { ...offerDetails(data), status: submit ? "pending" : "draft" }, filter);
         message = submit ? "Offer submitted for approval." : "Offer draft saved.";
       } else if (operation === "submit") {
         await write("daily_offers", access.token, { status: "pending" },
           `${target}&status=eq.draft&pickup_ends_at=gt.now`);
         message = "Offer submitted for approval.";
       } else if (access.admin && operation === "edit_offer") {
-        await write("daily_offers", access.token, offerDetails(data), `${target}&pickup_ends_at=gt.now`);
+        const filter = `${target}&pickup_ends_at=gt.now`;
+        const [active] = await supabase<{ kitchen_id: string }[]>(`/rest/v1/daily_offers?select=kitchen_id${filter}`, access.token);
+        if (!active) throw new FormError("This offer is unavailable. Refresh and try again.");
+        await writeOffer(data, access, active.kitchen_id, offerDetails(data), filter);
         message = "Offer updated.";
       } else if (access.admin && operation === "publish") {
         const [settings] = await supabase<{ require_publishable_offer_details: boolean }[]>(
