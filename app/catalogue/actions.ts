@@ -100,8 +100,8 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
     : signature.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? "png"
       : signature.toString("ascii", 0, 4) === "RIFF" && signature.toString("ascii", 8, 12) === "WEBP" ? "webp" : null;
   if (!extension) throw new FormError("Choose a JPEG, PNG or WebP image.");
-  const key = `offer-photos/${kitchen}/${access.id}/${randomUUID()}.${extension}`;
-  const photoUrl = new URL(`/storage/v1/object/public/${key}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
+  const key = `${kitchen}/${access.id}/${randomUUID()}.${extension}`;
+  const photoUrl = new URL(`/storage/v1/object/public/offer-photos/${key}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
   const uploadPath = `/storage/v1/object/${key}`;
   try {
     await supabase(uploadPath, access.token, {
@@ -173,7 +173,7 @@ export async function signOut() {
   redirect("/");
 }
 
-export async function manageCatalogue(data: FormData) {
+async function runCatalogue(data: FormData): Promise<string> {
   const requestedPath = data.get("workspace");
   const workspace = typeof requestedPath === "string" &&
     (requestedPath === "/admin" || /^\/(?:kitchen\/offers(?:\/new|\/[\da-f-]{36}\/edit)?|admin\/offers(?:\/[\da-f-]{36})?)$/i.test(requestedPath))
@@ -286,6 +286,7 @@ export async function manageCatalogue(data: FormData) {
         : "The change could not be saved. Check your access and inputs, then try again.";
     const query = new URLSearchParams({ error: reason });
     const kitchen = data.get("kitchen_id");
+    if (data.get("preserve") === "yes") return reason;
     if (workspace === "/kitchen/offers/new" && typeof kitchen === "string" && /^[\da-f-]{36}$/i.test(kitchen)) {
       query.set("kitchen", kitchen);
     }
@@ -296,4 +297,12 @@ export async function manageCatalogue(data: FormData) {
   revalidatePath("/explore");
   revalidatePath("/meals/[id]", "page");
   redirect(`${successPath}${successPath.includes("?") ? "&" : "?"}notice=${encodeURIComponent(message)}`);
+}
+
+export async function manageCatalogue(data: FormData): Promise<void> {
+  await runCatalogue(data);
+}
+
+export async function submitOffer(_previous: string, data: FormData) {
+  return runCatalogue(data);
 }

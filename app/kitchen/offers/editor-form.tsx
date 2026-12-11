@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { fulfillmentLabels, type KitchenOption } from "../../fulfillment/data";
 import { FulfillmentPreview } from "../../fulfillment/fields";
-import { manageCatalogue } from "../../catalogue/actions";
+import { submitOffer } from "../../catalogue/actions";
 import { formDateTime, OfferFields } from "../../catalogue/fields";
 import type { Kitchen, Meal, Offer } from "../../catalogue/data";
 import { SubmitButton } from "../../submit-button";
@@ -13,6 +13,7 @@ const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "
 export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, initialMeal = "" }: {
   kitchen: Kitchen; meals: Meal[]; offer?: Offer; path: string; fulfillment: KitchenOption[]; initialMeal?: string;
 }) {
+  const [error, action, pending] = useActionState(submitOffer, "");
   const [values, setValues] = useState({
     meal: offer?.meal.id ?? initialMeal, price: offer?.price_paise == null ? "" : String(offer.price_paise / 100),
     fee: String((offer?.fee_paise ?? 0) / 100), location: offer?.pickup_location ?? "",
@@ -43,14 +44,16 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
 
   return (
     <div className="editor-layout">
-      <form className="card editor-form" action={manageCatalogue} onChange={updatePreview} onSubmit={event => {
+      <form className="card editor-form" action={action} onChange={updatePreview} onSubmit={event => {
         setValidatePickup(true);
         if (pickupError) event.preventDefault();
       }}>
         <input type="hidden" name="workspace" value={path} />
         <input type="hidden" name="operation" value={offer ? "edit_draft" : "offer"} />
         <input type="hidden" name="kitchen_id" value={kitchen.id} />
+        <input type="hidden" name="preserve" value="yes" />
         {offer && <input type="hidden" name="offer_id" value={offer.id} />}
+        {error && <p className="notice notice-error" role="alert">{error}</p>}
         <h2>Meal</h2>
         {offer ? <p>{offer.meal.name}</p> : <label>Meal<select name="meal_id" defaultValue={initialMeal} required>
           <option value="" disabled>Select a meal</option>
@@ -67,8 +70,8 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
           </label>)}
         </fieldset>}
         <div className="booking-actions">
-          <SubmitButton name="intent" value="submit">Submit for approval</SubmitButton>
-          <SubmitButton className="secondary-button" name="intent" value="draft">Save draft</SubmitButton>
+          <SubmitButton name="intent" value="submit" disabled={pending}>Submit for approval</SubmitButton>
+          <SubmitButton className="secondary-button" name="intent" value="draft" disabled={pending}>Save draft</SubmitButton>
         </div>
       </form>
       <aside className="card offer-preview" aria-label="Student offer preview">
