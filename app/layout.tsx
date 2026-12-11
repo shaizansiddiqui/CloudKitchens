@@ -5,6 +5,7 @@ import "./globals.css";
 import "./interface.css";
 import "./campus.css";
 import "./page-skeleton.css";
+import "./alignment.css";
 import { CustomerLocationProvider } from "./kitchens/customer-location";
 import { siteOrigin } from "./seo";
 import { brand } from "./marketplace";

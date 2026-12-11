@@ -1,0 +1,881 @@
+:root {
+  --page-width: 80rem;
+  --page-gutter: clamp(16px, 3vw, 32px);
+  --section-space: clamp(32px, 5vw, 64px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 0;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.site-header,
+.site-footer,
+.site-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.site-content,
+.site-content > main {
+  width: 100%;
+  min-width: 0;
+}
+
+.site-content > main:not(.campus-home) {
+  max-width: var(--page-width);
+  padding-inline: var(--page-gutter);
+}
+
+.site-content > main.narrow-page,
+.site-content > main.guide-page,
+.site-content > main.profile-page,
+.site-content > main.auth-page {
+  margin-inline: auto;
+}
+
+.site-container,
+.campus-container,
+.site-header-inner,
+.site-footer-inner {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.site-header-inner {
+  min-height: 72px;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.site-header-inner > *,
+.site-footer-inner > * {
+  min-width: 0;
+}
+
+.site-header .wordmark {
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+}
+
+.campus-nav {
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.site-account {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.site-account > form {
+  display: flex;
+  align-items: center;
+}
+
+.site-account > a,
+.site-account > form,
+.site-account > form > button {
+  margin: 0;
+}
+
+.site-account > form > button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.site-footer-inner {
+  align-items: start;
+}
+
+.site-footer-inner > div:first-child {
+  min-width: 0;
+}
+
+.site-footer-links {
+  min-width: 0;
+}
+
+.marketplace-heading,
+.workspace-heading,
+.card,
+.campus-panel,
+.campus-empty,
+.meal-listing,
+.offer-preview,
+.order-summary,
+.profile-layout > *,
+.workspace > div {
+  min-width: 0;
+}
+
+.cards,
+.market-grid,
+.campus-grid,
+.profile-layout,
+.editor-layout,
+.meal-page-grid {
+  align-items: stretch;
+}
+
+.cards > *,
+.market-grid > *,
+.campus-grid > * {
+  min-width: 0;
+}
+
+.cards > .card,
+.market-grid > .card,
+.campus-grid > .card,
+.campus-grid > .campus-panel,
+.campus-grid > .meal-listing {
+  height: 100%;
+}
+
+.market-section-head,
+.workspace-heading,
+.campus-section-heading,
+.partner-band,
+.meal-listing-heading,
+.meal-listing-actions,
+.booking-actions,
+.hero-actions,
+.account-links,
+.profile-security-links,
+.category-links {
+  align-items: center;
+}
+
+.market-section-head > *,
+.workspace-heading > *,
+.campus-section-heading > *,
+.partner-band > *,
+.meal-listing-heading > *,
+.meal-listing-actions > * {
+  min-width: 0;
+}
+
+.market-section-head h2,
+.campus-section-heading h2,
+.workspace-heading h1 {
+  margin-block: 0;
+}
+
+form,
+form > label,
+form > fieldset,
+form > details,
+.editor-form,
+.auth-form,
+.filters {
+  min-width: 0;
+}
+
+form > label,
+form > fieldset {
+  width: 100%;
+}
+
+.filters {
+  align-items: end;
+}
+
+.filters > label,
+.filters > button {
+  min-width: 0;
+}
+
+.booking-actions,
+.hero-actions,
+.account-links,
+.category-links {
+  min-width: 0;
+}
+
+.booking-actions > *,
+.hero-actions > *,
+.account-links > *,
+.category-links > * {
+  max-width: 100%;
+}
+
+.booking-actions form,
+.hero-actions form,
+.account-links form,
+.category-links form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.booking-actions form > button,
+.hero-actions form > button,
+.account-links form > button,
+.category-links form > button {
+  margin: 0;
+}
+
+.market-section-head,
+.workspace-heading,
+.campus-section-heading,
+.partner-band,
+.meal-listing-heading,
+.meal-listing-actions,
+.booking-actions,
+.hero-actions,
+.account-links,
+.category-links {
+  width: 100%;
+}
+
+.market-section-head,
+.workspace-heading,
+.campus-section-heading,
+.partner-band,
+.meal-listing-heading,
+.meal-listing-actions {
+  gap: 12px 16px;
+}
+
+.booking-actions,
+.hero-actions,
+.account-links,
+.category-links {
+  gap: 8px 12px;
+}
+
+.workspace {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+}
+
+.workspace-nav {
+  min-width: 0;
+}
+
+.editor-layout {
+  width: 100%;
+}
+
+.offer-preview {
+  overflow-wrap: anywhere;
+}
+
+.offer-preview > :first-child,
+.offer-preview > :last-child,
+.card > :first-child,
+.card > :last-child {
+  margin-block-start: 0;
+}
+
+.card > :last-child {
+  margin-block-end: 0;
+}
+
+.profile-layout,
+.meal-page-grid,
+.auth-layout,
+.editor-layout {
+  min-width: 0;
+}
+
+.profile-layout > *,
+.meal-page-grid > *,
+.auth-layout > *,
+.editor-layout > * {
+  min-width: 0;
+}
+
+.campus-section {
+  padding-block: var(--section-space);
+}
+
+.campus-section-heading,
+.campus-story-split,
+.campus-grid,
+.campus-choices,
+.campus-feature-list,
+.campus-steps {
+  min-width: 0;
+}
+
+.campus-section-heading {
+  align-items: end;
+}
+
+.campus-section-heading > :last-child {
+  flex: 0 0 auto;
+}
+
+.campus-story-split > *,
+.campus-feature-list > *,
+.campus-steps > * {
+  min-width: 0;
+}
+
+.campus-search {
+  width: min(100%, 51rem);
+  margin-inline: auto;
+}
+
+.campus-choice {
+  min-width: 0;
+}
+
+.campus-choice > div:first-child,
+.campus-choice-photo {
+  min-width: 0;
+}
+
+.campus-footer-urdu {
+  text-align: start;
+}
+
+.auth-page {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+}
+
+.auth-layout,
+.auth-panel,
+.auth-story,
+.auth-resources {
+  min-width: 0;
+}
+
+.auth-resources a {
+  min-width: 0;
+}
+
+.auth-resources a > span:last-child {
+  min-width: 0;
+}
+
+.auth-resources small {
+  overflow-wrap: anywhere;
+}
+
+.comparison {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.comparison th,
+.comparison td {
+  min-width: 0;
+}
+
+.comparison th:first-child,
+.comparison td:first-child {
+  text-align: start;
+}
+
+.offer-row,
+.order-queue .card,
+.booking-list-card,
+.profile-addresses li,
+.admin .card,
+.workspace .card {
+  min-width: 0;
+}
+
+.offer-row > *,
+.order-queue .card > *,
+.booking-list-card > *,
+.profile-addresses li > *,
+.workspace .card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.offer-row h2,
+.offer-row p,
+.offer-row a,
+.booking-list-card h2,
+.booking-list-card p,
+.order-queue .card h2,
+.order-queue .card p {
+  overflow-wrap: anywhere;
+}
+
+.order-queue .card form,
+.booking-list-card form,
+.workspace .card form {
+  width: 100%;
+  margin-inline: 0;
+}
+
+.order-queue .card form textarea,
+.booking-list-card form textarea,
+.workspace .card form textarea {
+  width: 100%;
+}
+
+.market-grid dl,
+.cards dl,
+.offer-details,
+.checkout-lines,
+.profile-email,
+.profile-addresses {
+  min-width: 0;
+}
+
+.market-grid dt,
+.cards dt,
+.offer-details dt,
+.profile-email dt {
+  overflow-wrap: anywhere;
+}
+
+.market-grid dd,
+.cards dd,
+.offer-details dd,
+.profile-email dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.campus-section-heading > div,
+.market-section-head > div,
+.partner-band > div {
+  min-width: 0;
+}
+
+.campus-section-heading > a,
+.market-section-head > a,
+.partner-band > a {
+  flex: 0 0 auto;
+}
+
+.campus-filters,
+.campus-hubs,
+.category-links,
+.discovery-shortcuts,
+.quick-links {
+  align-items: center;
+}
+
+.campus-filters > *,
+.campus-hubs > *,
+.category-links > *,
+.discovery-shortcuts > *,
+.quick-links > * {
+  max-width: 100%;
+}
+
+.campus-filters a,
+.campus-hubs a,
+.category-links a,
+.discovery-shortcuts a,
+.quick-links a {
+  justify-content: center;
+  text-align: center;
+}
+
+.campus-search-field,
+.campus-search-field > input,
+.campus-search-field > select {
+  min-width: 0;
+}
+
+.campus-search-field > input,
+.campus-search-field > select {
+  width: 100%;
+}
+
+.meal-listing-heading,
+.meal-listing-actions {
+  width: 100%;
+}
+
+.meal-listing-heading > *,
+.meal-listing-actions > * {
+  min-width: 0;
+}
+
+.meal-listing-actions > a,
+.meal-listing-actions > label,
+.meal-listing-actions > span {
+  max-width: 100%;
+}
+
+.meal-order,
+.meal-information,
+.meal-pickup,
+.meal-information-section {
+  min-width: 0;
+}
+
+.meal-order form,
+.meal-order form > *,
+.meal-information form,
+.meal-information form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.meal-order .booking-actions,
+.meal-order .hero-actions,
+.meal-links {
+  width: 100%;
+}
+
+.auth-field,
+.auth-field input,
+.auth-password,
+.auth-password input,
+.auth-form-links,
+.auth-account-links,
+.auth-types,
+.auth-types a,
+.auth-providers,
+.auth-providers button {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auth-form-links,
+.auth-account-links {
+  width: 100%;
+}
+
+.auth-form-links > *,
+.auth-account-links > * {
+  min-width: 0;
+}
+
+.auth-types a,
+.auth-providers button {
+  overflow-wrap: anywhere;
+}
+
+.profile-layout section,
+.profile-layout aside,
+.profile-security-links,
+.profile-addresses,
+.profile-addresses li {
+  min-width: 0;
+}
+
+.profile-layout form,
+.profile-layout input,
+.profile-layout textarea,
+.profile-layout select {
+  width: 100%;
+  min-width: 0;
+}
+
+.profile-addresses li form {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.profile-addresses li form button {
+  margin: 0;
+}
+
+.workspace-nav a,
+.site-menu nav a,
+.campus-nav a,
+.mobile-market-nav a {
+  min-width: 0;
+  text-align: center;
+}
+
+.workspace-nav a {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.mobile-market-nav a {
+  overflow-wrap: anywhere;
+}
+
+.workspace-heading .hero-actions,
+.workspace-heading .booking-actions {
+  width: auto;
+}
+
+.workspace .filters,
+.workspace .editor-layout,
+.workspace .cards,
+.workspace .market-grid {
+  width: 100%;
+}
+
+.kitchen-selector,
+.kitchen-selector label,
+.kitchen-selector select,
+.kitchen-selector button {
+  min-width: 0;
+}
+
+.kitchen-selector {
+  width: 100%;
+}
+
+.kitchen-selector label {
+  flex: 1 1 16rem;
+}
+
+.kitchen-selector button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 59.99rem) {
+  .site-header-inner {
+    min-height: 64px;
+  }
+
+  .campus-nav {
+    display: none;
+  }
+
+  .site-menu {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .site-menu nav {
+    left: calc(-1 * var(--page-gutter));
+    right: calc(-1 * var(--page-gutter));
+  }
+
+  .site-account > a:not(.cart-link):not(.account-link),
+  .site-account > form {
+    display: none;
+  }
+}
+
+@media (max-width: 47.5rem) {
+  .site-content > main:not(.campus-home) {
+    padding-inline: var(--page-gutter);
+  }
+
+  .site-header-inner {
+    gap: 8px;
+  }
+
+  .site-header .wordmark {
+    min-width: 0;
+  }
+
+  .site-header .brand-tile {
+    width: 40px;
+  }
+
+  .site-account {
+    gap: 6px;
+  }
+
+  .site-account .cart-link {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .site-account .account-link {
+    min-width: 44px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+
+  .site-footer-inner {
+    gap: 32px;
+  }
+
+  .site-footer-links {
+    width: 100%;
+  }
+
+  .marketplace-heading,
+  .workspace-heading {
+    padding-inline: 20px;
+  }
+
+  .market-section-head,
+  .workspace-heading,
+  .campus-section-heading,
+  .partner-band {
+    align-items: start;
+  }
+
+  .market-section-head,
+  .workspace-heading,
+  .campus-section-heading,
+  .partner-band,
+  .meal-listing-heading,
+  .meal-listing-actions {
+    flex-direction: column;
+  }
+
+  .market-section-head > a,
+  .workspace-heading > a,
+  .campus-section-heading > a,
+  .partner-band > a {
+    width: auto;
+  }
+
+  .cards,
+  .market-grid,
+  .campus-grid,
+  .profile-layout,
+  .editor-layout,
+  .meal-page-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cards > .card,
+  .market-grid > .card,
+  .campus-grid > .card,
+  .campus-grid > .campus-panel,
+  .campus-grid > .meal-listing {
+    height: auto;
+  }
+
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters > button,
+  .booking-actions > button,
+  .booking-actions > .primary-link,
+  .booking-actions > .secondary-button,
+  .hero-actions > a,
+  .hero-actions > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .booking-actions > form,
+  .hero-actions > form,
+  .account-links > form,
+  .category-links > form {
+    width: 100%;
+  }
+
+  .booking-actions > form > button,
+  .hero-actions > form > button,
+  .account-links > form > button,
+  .category-links > form > button {
+    width: 100%;
+  }
+
+  .workspace-heading .hero-actions,
+  .workspace-heading .booking-actions {
+    width: 100%;
+  }
+
+  .kitchen-selector {
+    align-items: stretch;
+  }
+
+  .kitchen-selector label,
+  .kitchen-selector button {
+    width: 100%;
+  }
+
+  .profile-addresses li {
+    align-items: stretch;
+  }
+
+  .profile-addresses li form,
+  .profile-addresses li form button {
+    width: 100%;
+  }
+
+  .campus-section {
+    padding-block: clamp(40px, 10vw, 56px);
+  }
+
+  .campus-section-heading {
+    gap: 12px;
+  }
+
+  .campus-section-heading > :last-child {
+    flex: 1 1 100%;
+  }
+
+  .campus-search {
+    width: 100%;
+  }
+
+  .campus-choice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campus-choice-photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .auth-layout {
+    width: 100%;
+  }
+
+  .auth-panel {
+    padding-inline: clamp(20px, 6vw, 32px);
+  }
+
+  .auth-resources {
+    gap: 10px;
+  }
+
+  .auth-form-links,
+  .auth-account-links {
+    align-items: stretch;
+  }
+
+  .auth-form-links > a,
+  .auth-account-links > a {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 30rem) {
+  .site-header .wordmark {
+    font-size: 1.125rem;
+  }
+
+  .site-header .brand-tile {
+    width: 36px;
+  }
+
+  .site-account .cart-link {
+    padding-inline: 8px;
+  }
+
+  .site-account .cart-link .interface-icon {
+    display: none;
+  }
+
+  .site-header .wordmark span:last-child {
+    max-width: 8ch;
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auth-types,
+  .auth-providers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
