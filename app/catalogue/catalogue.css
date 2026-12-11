@@ -1,0 +1,577 @@
+.catalogue-page {
+  width: 100%;
+}
+
+.catalogue-kitchen {
+  display: grid;
+  gap: 20px;
+  margin-block-start: 24px;
+}
+
+.catalogue-kitchen-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--stone);
+  border-radius: var(--radius-card);
+  background: var(--campus-warm);
+}
+
+.catalogue-kitchen-heading h2,
+.catalogue-panel-heading h2,
+.catalogue-offer h3 {
+  margin: 0;
+  color: var(--forest);
+}
+
+.catalogue-kitchen-heading h2 {
+  font-size: clamp(1.55rem, 3vw, 2.1rem);
+}
+
+.catalogue-kitchen-heading p,
+.catalogue-panel-heading p,
+.catalogue-helper {
+  color: var(--secondary);
+}
+
+.catalogue-eyebrow {
+  margin: 0 0 4px;
+  color: var(--campus-maroon);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.catalogue-summary {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.catalogue-summary span {
+  display: grid;
+  min-width: 92px;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--stone);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .78rem;
+  text-align: center;
+}
+
+.catalogue-summary strong {
+  color: var(--forest);
+  font-size: 1.1rem;
+}
+
+.catalogue-control,
+.catalogue-panel,
+.catalogue-add-kitchen {
+  border: 1px solid var(--stone);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.catalogue-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 16px 0;
+  padding: 16px 20px;
+}
+
+.catalogue-control div {
+  display: grid;
+  gap: 2px;
+}
+
+.catalogue-control span {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.catalogue-control strong {
+  color: var(--forest);
+  font-size: 1.05rem;
+}
+
+.catalogue-panel {
+  padding: 20px;
+}
+
+.catalogue-panel-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--stone);
+}
+
+.catalogue-panel-heading h2 {
+  font-size: 1.45rem;
+}
+
+.catalogue-panel-heading p {
+  margin-top: 4px;
+  font-size: .88rem;
+}
+
+.catalogue-panel-heading > a,
+.catalogue-add > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--forest);
+  border-radius: var(--radius-control);
+  background: var(--forest);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.catalogue-add {
+  position: relative;
+  flex: none;
+  margin: 0;
+}
+
+.catalogue-add summary {
+  list-style: none;
+}
+
+.catalogue-add summary::-webkit-details-marker {
+  display: none;
+}
+
+.catalogue-add[open] {
+  width: min(100%, 32rem);
+}
+
+.catalogue-add[open] > summary {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.catalogue-add form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--stone);
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.catalogue-add form > label:nth-of-type(1),
+.catalogue-add form > label:nth-of-type(2),
+.catalogue-add form > button {
+  grid-column: 1 / -1;
+}
+
+.catalogue-add form textarea {
+  min-height: 92px;
+}
+
+.meal-manager-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.meal-manager-row {
+  overflow: hidden;
+  border: 1px solid var(--stone);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.meal-manager-row[open] {
+  border-color: color-mix(in srgb, var(--forest) 38%, var(--stone));
+}
+
+.meal-manager-row > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.meal-manager-row > summary::-webkit-details-marker {
+  display: none;
+}
+
+.meal-manager-row > summary:hover {
+  background: var(--cream);
+}
+
+.meal-manager-row > summary > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meal-manager-row strong,
+.meal-manager-row small {
+  overflow-wrap: anywhere;
+}
+
+.meal-manager-row small {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.meal-manager-state {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--lime-paper);
+  color: var(--forest);
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meal-manager-row > summary > span:last-child {
+  color: var(--campus-maroon);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.meal-manager-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 16px;
+  border-top: 1px solid var(--stone);
+  background: var(--cream);
+}
+
+.meal-manager-edit form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.meal-manager-edit form > label:nth-of-type(1),
+.meal-manager-edit form > label:nth-of-type(2),
+.meal-manager-edit form > button {
+  grid-column: 1 / -1;
+}
+
+.meal-manager-edit form textarea {
+  min-height: 92px;
+}
+
+.meal-manager-edit > form + form,
+.meal-manager-edit > .catalogue-helper {
+  align-self: end;
+  margin: 0;
+}
+
+.catalogue-helper {
+  max-width: 24rem;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--peach-paper);
+  font-size: .82rem;
+}
+
+.catalogue-empty {
+  padding: 18px;
+  border: 1px dashed var(--stone);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.catalogue-offer-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.catalogue-offer {
+  display: grid;
+  grid-template-columns: minmax(180px, .36fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--stone);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.catalogue-offer-media {
+  position: relative;
+  min-height: 240px;
+  background: var(--cream);
+}
+
+.catalogue-offer-media .offer-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+
+.catalogue-offer-media > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.catalogue-offer-content {
+  min-width: 0;
+  padding: 20px;
+}
+
+.catalogue-offer-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalogue-offer-heading h3 {
+  font-size: 1.35rem;
+}
+
+.catalogue-status {
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--secondary);
+  font-size: .72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.catalogue-status.status-published {
+  background: var(--lime-paper);
+  color: var(--forest);
+}
+
+.catalogue-status.status-pending {
+  background: #fff0ce;
+  color: #6d450e;
+}
+
+.catalogue-status.status-hidden {
+  background: var(--peach-paper);
+  color: var(--campus-maroon);
+}
+
+.catalogue-offer .offer-details {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.catalogue-offer .offer-details > div {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--stone);
+  border-radius: 8px;
+  background: var(--cream);
+}
+
+.catalogue-offer .offer-details dt {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.catalogue-offer .offer-details dd {
+  margin-top: 3px;
+  font-size: .82rem;
+  line-height: 1.4;
+}
+
+.catalogue-offer .offer-details .pickup-ticket {
+  grid-column: span 2;
+  border: 1px solid var(--stone);
+  border-inline-start: 3px solid var(--forest);
+  background: var(--campus-warm);
+}
+
+.catalogue-offer-actions {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--stone);
+}
+
+.catalogue-offer-actions details {
+  width: 100%;
+  margin: 0;
+}
+
+.catalogue-offer-actions details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--stone);
+  border-radius: var(--radius-control);
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.catalogue-offer-actions details[open] > summary {
+  margin-bottom: 12px;
+}
+
+.catalogue-offer-actions details form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--stone);
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.catalogue-offer-actions details form > label,
+.catalogue-offer-actions details form > button {
+  grid-column: 1 / -1;
+}
+
+.catalogue-offer-actions > form {
+  flex: none;
+  margin: 0;
+}
+
+.catalogue-add-kitchen {
+  margin-block: 16px 0;
+  padding: 16px 20px;
+}
+
+.catalogue-add-kitchen > summary {
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.catalogue-add-kitchen > form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.catalogue-add-kitchen > form > button {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 76rem) {
+  .catalogue-offer .offer-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 47.5rem) {
+  .catalogue-kitchen-heading,
+  .catalogue-panel-heading,
+  .catalogue-control,
+  .catalogue-offer-heading,
+  .catalogue-offer-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .catalogue-summary {
+    width: 100%;
+  }
+
+  .catalogue-summary span {
+    flex: 1;
+  }
+
+  .catalogue-panel {
+    padding: 16px;
+  }
+
+  .catalogue-panel-heading > a,
+  .catalogue-add,
+  .catalogue-add > summary,
+  .catalogue-add[open],
+  .catalogue-control button,
+  .catalogue-offer-actions details,
+  .catalogue-offer-actions details > summary,
+  .catalogue-offer-actions > form,
+  .catalogue-offer-actions > form > button {
+    width: 100%;
+  }
+
+  .catalogue-add form,
+  .meal-manager-edit,
+  .meal-manager-edit form,
+  .catalogue-offer-actions details form,
+  .catalogue-add-kitchen > form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogue-add form > label,
+  .catalogue-add form > button,
+  .meal-manager-edit form > label,
+  .meal-manager-edit form > button,
+  .catalogue-offer-actions details form > label,
+  .catalogue-offer-actions details form > button,
+  .catalogue-add-kitchen > form > label,
+  .catalogue-add-kitchen > form > button {
+    grid-column: 1;
+  }
+
+  .meal-manager-row > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .meal-manager-row > summary > span:last-child {
+    display: none;
+  }
+
+  .meal-manager-state {
+    justify-self: end;
+  }
+
+  .catalogue-offer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogue-offer-media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .catalogue-offer .offer-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogue-offer .offer-details .pickup-ticket {
+    grid-column: 1;
+  }
+}

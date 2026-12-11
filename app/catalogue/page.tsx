@@ -4,6 +4,7 @@ import { catalogueAccess, configured, type Kitchen, type Meal, type Offer, offer
 import { MealFields, OfferFields } from "./fields";
 import { OfferDetails, OfferPhoto } from "./offer-details";
 import { DeleteMealButton } from "./delete-meal-button";
+import { Workspace, WorkspaceNotice } from "./workspace";
 
 type KitchenMeal = Meal & { kitchen_id: string };
 
@@ -28,42 +29,45 @@ function EntryForms({ kitchen, meals, offerMealIds }: {
   offerMealIds: Set<string>;
 }) {
   return (
-    <div className="cards">
-      <details className="card">
-        <summary>Add meal</summary>
-        <form action={manageCatalogue}>
-          <input type="hidden" name="operation" value="meal" />
-          <input type="hidden" name="kitchen_id" value={kitchen.id} />
-          <MealFields />
-          <button type="submit">Save meal</button>
-        </form>
-      </details>
-      {meals.map(meal => <details key={meal.id} className="card">
-        <summary>Edit {meal.name}</summary>
-        <form action={manageCatalogue}>
-          <input type="hidden" name="operation" value="edit_meal" />
-          <input type="hidden" name="kitchen_id" value={kitchen.id} />
-          <input type="hidden" name="meal_id" value={meal.id} />
-          <MealFields meal={meal} />
-          <button>Save meal changes</button>
-        </form>
-        {offerMealIds.has(meal.id) ? <p>This meal has offers and cannot be deleted.</p>
-          : <DeleteMealButton action={deleteMeal.bind(null, kitchen.id, meal.id)} mealName={meal.name} />}
-      </details>)}
-      {meals.length > 0 && <details className="card">
-        <summary>Add daily offer</summary>
-        <form action={manageCatalogue}>
-          <input type="hidden" name="operation" value="offer" />
-          <input type="hidden" name="kitchen_id" value={kitchen.id} />
-          <label>Meal<select name="meal_id" required defaultValue="">
-            <option value="" disabled>Select a meal</option>
-            {meals.map(meal => <option key={meal.id} value={meal.id}>{meal.name}</option>)}
-          </select></label>
-          <OfferFields />
-          <button type="submit">Save draft</button>
-        </form>
-      </details>}
-    </div>
+    <section className="catalogue-panel catalogue-meals" aria-labelledby={`meals-${kitchen.id}`}>
+      <div className="catalogue-panel-heading">
+        <div>
+          <p className="catalogue-eyebrow">Menu library</p>
+          <h2 id={`meals-${kitchen.id}`}>Meals</h2>
+          <p>{meals.length} {meals.length === 1 ? "meal" : "meals"} ready to use in offers.</p>
+        </div>
+        <details className="catalogue-add">
+          <summary>Add meal</summary>
+          <form action={manageCatalogue}>
+            <input type="hidden" name="operation" value="meal" />
+            <input type="hidden" name="kitchen_id" value={kitchen.id} />
+            <MealFields />
+            <button type="submit">Save meal</button>
+          </form>
+        </details>
+      </div>
+      <div className="meal-manager-list">
+        {meals.map(meal => <details key={meal.id} className="meal-manager-row">
+          <summary>
+            <span><strong>{meal.name}</strong><small>{meal.portion}</small></span>
+            <span className="meal-manager-state">{offerMealIds.has(meal.id) ? "In use" : "Not in an offer"}</span>
+            <span aria-hidden="true">Edit</span>
+          </summary>
+          <div className="meal-manager-edit">
+            <form action={manageCatalogue}>
+              <input type="hidden" name="operation" value="edit_meal" />
+              <input type="hidden" name="kitchen_id" value={kitchen.id} />
+              <input type="hidden" name="meal_id" value={meal.id} />
+              <MealFields meal={meal} />
+              <button>Save meal changes</button>
+            </form>
+            {offerMealIds.has(meal.id) ? <p className="catalogue-helper">This meal has offers and cannot be deleted.</p>
+              : <DeleteMealButton action={deleteMeal.bind(null, kitchen.id, meal.id)} mealName={meal.name} />}
+          </div>
+        </details>)}
+        {meals.length === 0 && <p className="catalogue-empty">Add your first meal before creating an offer.</p>}
+      </div>
+    </section>
   );
 }
 
@@ -76,27 +80,39 @@ function ManagedOffer({ offer, admin, now }: { offer: Offer; admin: boolean; now
   const status = { draft: "Draft", pending: "Awaiting approval", published: "Published", hidden: "Hidden" };
 
   return (
-    <article className="card">
-      <h3>{offer.meal.name}</h3>
-      <OfferPhoto offer={offer} />
-      <p>{status[offer.status]}{expired && " · Pickup ended"}</p>
-      <OfferDetails offer={offer} now={now} />
-      {!offer.kitchen.suspended && (
-        <details>
-          <summary>Edit offer</summary>
-          <form action={manageCatalogue}>
-            <input type="hidden" name="operation" value="edit_offer" />
+    <article className="catalogue-offer">
+      <div className="catalogue-offer-media">
+        <OfferPhoto offer={offer} />
+        {!offer.photo_url && <span>No photo</span>}
+      </div>
+      <div className="catalogue-offer-content">
+        <div className="catalogue-offer-heading">
+          <div>
+            <p className="catalogue-eyebrow">{offer.service_date}</p>
+            <h3>{offer.meal.name}</h3>
+          </div>
+          <span className={`catalogue-status status-${offer.status}`}>{status[offer.status]}{expired && " · Ended"}</span>
+        </div>
+        <OfferDetails offer={offer} now={now} />
+        <div className="catalogue-offer-actions">
+          {!offer.kitchen.suspended && (
+            <details>
+              <summary>Edit offer</summary>
+              <form action={manageCatalogue}>
+                <input type="hidden" name="operation" value="edit_offer" />
+                <input type="hidden" name="offer_id" value={offer.id} />
+                <OfferFields offer={offer} />
+                <button>Save offer changes</button>
+              </form>
+            </details>
+          )}
+          {operation && <form action={manageCatalogue}>
+            <input type="hidden" name="operation" value={operation} />
             <input type="hidden" name="offer_id" value={offer.id} />
-            <OfferFields offer={offer} />
-            <button>Save offer changes</button>
-          </form>
-        </details>
-      )}
-      {operation && <form action={manageCatalogue}>
-        <input type="hidden" name="operation" value={operation} />
-        <input type="hidden" name="offer_id" value={offer.id} />
-        <button type="submit">{labels[operation]}</button>
-      </form>}
+            <button type="submit">{labels[operation]}</button>
+          </form>}
+        </div>
+      </div>
     </article>
   );
 }
@@ -109,61 +125,63 @@ export default async function CataloguePage({ searchParams }: {
   const result = ready ? await loadCatalogue().catch(() => undefined) : undefined;
   const access = result?.access;
 
+  if (!ready) return <main className="catalogue-page"><p>Connect Supabase to manage the kitchen catalogue.</p></main>;
+  if (!result) return <main className="catalogue-page"><p>The catalogue could not be loaded. <Link href="/catalogue">Try again</Link>.</p></main>;
+  if (!access) return <main className="catalogue-page"><form className="card sign-in" action={signIn}>
+    <h2>Staff and admin sign-in</h2>
+    <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+    <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+    <button type="submit">Sign in</button>
+  </form></main>;
+
   return (
-    <main>
-      <nav className="booking-actions" aria-label="Catalogue navigation"><Link href="/">Public offers</Link><Link href="/kitchen/offers">Meals &amp; offers</Link><Link href="/kitchen">Kitchen order queue</Link>{access?.admin && <Link href="/admin">Marketplace admin</Link>}</nav>
-      <h1>Kitchen catalogue</h1>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {!ready ? <p>Connect Supabase to manage the kitchen catalogue.</p>
-        : !result ? <p>The catalogue could not be loaded. <Link href="/catalogue">Try again</Link>.</p>
-          : !access ? <form className="card sign-in" action={signIn}>
-            <h2>Staff and admin sign-in</h2>
-            <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-            <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-            <button type="submit">Sign in</button>
+    <Workspace title="Meal catalogue" action={<Link className="primary-link" href="/kitchen/offers/new">Create offer</Link>}>
+      <WorkspaceNotice error={error} notice={notice} />
+      {access.admin && result.settings && (
+        <form className="catalogue-control" action={manageCatalogue}>
+          <input type="hidden" name="operation" value="booking_switch" />
+          <input type="hidden" name="enabled" value={String(!result.settings.live_booking_enabled)} />
+          <div><span>Live booking</span><strong>{result.settings.live_booking_enabled ? "Open" : "Paused"}</strong></div>
+          <button className="secondary-button">{result.settings.live_booking_enabled ? "Pause booking" : "Open booking"}</button>
+        </form>
+      )}
+      {access.admin && (
+        <details className="catalogue-panel catalogue-add-kitchen">
+          <summary>Add kitchen</summary>
+          <form action={manageCatalogue}>
+            <input type="hidden" name="operation" value="kitchen" />
+            <label>Kitchen name<input name="name" required /></label>
+            <label>Locality<select name="locality" required defaultValue="">
+              <option value="" disabled>Choose a locality</option>
+              <option>Dodhpur</option>
+              <option>Sir Syed Nagar</option>
+            </select></label>
+            <button>Add kitchen</button>
           </form>
-            : <>
-              {access.admin && result.settings && (
-                <form action={manageCatalogue}>
-                  <input type="hidden" name="operation" value="booking_switch" />
-                  <input type="hidden" name="enabled" value={String(!result.settings.live_booking_enabled)} />
-                  <p>Live booking is {result.settings.live_booking_enabled ? "open" : "paused"}.</p>
-                  <button>{result.settings.live_booking_enabled ? "Pause booking" : "Open booking"}</button>
-                </form>
-              )}
-              {access.admin && (
-                <details className="card">
-                  <summary>Add kitchen</summary>
-                  <form action={manageCatalogue}>
-                    <input type="hidden" name="operation" value="kitchen" />
-                    <label>Kitchen name<input name="name" required /></label>
-                    <label>Locality<select name="locality" required defaultValue="">
-                      <option value="" disabled>Choose a locality</option>
-                      <option>Dodhpur</option>
-                      <option>Sir Syed Nagar</option>
-                    </select></label>
-                    <button>Add kitchen</button>
-                  </form>
-                </details>
-              )}
-              {!result.kitchens?.length && <p>No kitchens are assigned to this account.</p>}
-              {result.kitchens?.map(kitchen => {
-                const offers = result.offers?.filter(offer => offer.kitchen.id === kitchen.id) ?? [];
-                const meals = result.meals?.filter(meal => meal.kitchen_id === kitchen.id) ?? [];
-                return (
-                  <section key={kitchen.id} id={`kitchen-${kitchen.id}`}>
-                    <h2>{kitchen.name}</h2>
-                    <p>{kitchen.locality}{kitchen.suspended && " · Suspended"}</p>
-                    <EntryForms kitchen={kitchen} meals={meals} offerMealIds={new Set(offers.map(offer => offer.meal.id))} />
-                    {offers.length === 0 ? <p>No offers yet.</p>
-                      : <div className="cards">{offers.map(offer => (
-                        <ManagedOffer key={offer.id} offer={offer} admin={access.admin} now={result.now} />
-                      ))}</div>}
-                  </section>
-                );
-              })}
-            </>}
-    </main>
+        </details>
+      )}
+      {!result.kitchens?.length && <p className="catalogue-empty">No kitchens are assigned to this account.</p>}
+      {result.kitchens?.map(kitchen => {
+        const offers = result.offers?.filter(offer => offer.kitchen.id === kitchen.id) ?? [];
+        const meals = result.meals?.filter(meal => meal.kitchen_id === kitchen.id) ?? [];
+        return (
+          <section className="catalogue-kitchen" key={kitchen.id} id={`kitchen-${kitchen.id}`}>
+            <header className="catalogue-kitchen-heading">
+              <div><p className="catalogue-eyebrow">Kitchen</p><h2>{kitchen.name}</h2><p>{kitchen.locality}{kitchen.suspended && " · Suspended"}</p></div>
+              <div className="catalogue-summary"><span><strong>{meals.length}</strong> meals</span><span><strong>{offers.length}</strong> offers</span></div>
+            </header>
+            <EntryForms kitchen={kitchen} meals={meals} offerMealIds={new Set(offers.map(offer => offer.meal.id))} />
+            <section className="catalogue-panel catalogue-offers" aria-labelledby={`offers-${kitchen.id}`}>
+              <div className="catalogue-panel-heading">
+                <div><p className="catalogue-eyebrow">Publishing</p><h2 id={`offers-${kitchen.id}`}>Offers</h2><p>Review the details and update each published offer.</p></div>
+                <Link href={`/kitchen/offers/new?kitchen=${kitchen.id}`}>Create offer</Link>
+              </div>
+              {offers.length === 0 ? <p className="catalogue-empty">No offers yet.</p>
+                : <div className="catalogue-offer-list">{offers.map(offer => <ManagedOffer key={offer.id} offer={offer} admin={access.admin} now={result.now} />)}</div>}
+            </section>
+          </section>
+        );
+      })}
+    </Workspace>
   );
 }
