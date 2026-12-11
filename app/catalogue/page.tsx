@@ -21,7 +21,7 @@ async function loadCatalogue() {
   return { access, kitchens, meals, offers, settings, now: Date.now() };
 }
 
-function EntryForms({ kitchen, meals, lockedMeals }: { kitchen: Kitchen; meals: KitchenMeal[]; lockedMeals: Set<string> }) {
+function EntryForms({ kitchen, meals }: { kitchen: Kitchen; meals: KitchenMeal[] }) {
   return (
     <div className="cards">
       <details className="card">
@@ -35,14 +35,13 @@ function EntryForms({ kitchen, meals, lockedMeals }: { kitchen: Kitchen; meals: 
       </details>
       {meals.map(meal => <details key={meal.id} className="card">
         <summary>Edit {meal.name}</summary>
-        {lockedMeals.has(meal.id) ? <p>Ask an admin to edit this meal while a published offer is active.</p>
-          : <form action={manageCatalogue}>
-            <input type="hidden" name="operation" value="edit_meal" />
-            <input type="hidden" name="kitchen_id" value={kitchen.id} />
-            <input type="hidden" name="meal_id" value={meal.id} />
-            <MealFields meal={meal} />
-            <button>Save meal changes</button>
-          </form>}
+        <form action={manageCatalogue}>
+          <input type="hidden" name="operation" value="edit_meal" />
+          <input type="hidden" name="kitchen_id" value={kitchen.id} />
+          <input type="hidden" name="meal_id" value={meal.id} />
+          <MealFields meal={meal} />
+          <button>Save meal changes</button>
+        </form>
       </details>)}
       {meals.length > 0 && <details className="card">
         <summary>Add daily offer</summary>
@@ -157,9 +156,7 @@ export default async function CataloguePage({ searchParams }: {
                   <section key={kitchen.id} id={`kitchen-${kitchen.id}`}>
                     <h2>{kitchen.name}</h2>
                     <p>{kitchen.locality}{kitchen.suspended && " · Suspended"}</p>
-                    <EntryForms kitchen={kitchen} meals={meals} lockedMeals={new Set(access.admin ? [] : offers
-                      .filter(offer => offer.status === "published" && Date.parse(offer.pickup_ends_at) > result.now)
-                      .map(offer => offer.meal.id))} />
+                    <EntryForms kitchen={kitchen} meals={meals} />
                     {offers.length === 0 ? <p>No offers yet.</p>
                       : <div className="cards">{offers.map(offer => (
                         <ManagedOffer key={offer.id} offer={offer} admin={access.admin} now={result.now} />

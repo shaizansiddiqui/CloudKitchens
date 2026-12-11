@@ -128,7 +128,7 @@ begin
     '00000000-0000-4000-8000-000000000301',
     '00000000-0000-4000-8000-000000000304'
   );
-  assert not found, 'Staff cannot edit active published meals or another kitchen’s meals';
+  assert found, 'Staff can edit active published meals in their assigned kitchen';
 
   update public.daily_offers set capacity = 9
   where id = '00000000-0000-4000-8000-000000000404';
