@@ -74,7 +74,7 @@ function ManagedOffer({ offer, admin, now }: { offer: Offer; admin: boolean; now
       <OfferPhoto offer={offer} />
       <p>{status[offer.status]}{expired && " · Pickup ended"}</p>
       <OfferDetails offer={offer} now={now} />
-      {admin && !expired && (
+      {!offer.kitchen.suspended && (
         <details>
           <summary>Edit offer</summary>
           <form action={manageCatalogue}>

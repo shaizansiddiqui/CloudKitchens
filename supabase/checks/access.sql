@@ -136,6 +136,10 @@ begin
     raise exception 'Dodhpur staff could edit a Sir Syed Nagar draft';
   end if;
 
+  update public.daily_offers set pickup_location = 'Updated published pickup point'
+  where id = '00000000-0000-4000-8000-000000000401';
+  assert found, 'Assigned staff can edit a published offer';
+
   begin
     update public.daily_offers set status = 'published'
     where id = '00000000-0000-4000-8000-000000000403';

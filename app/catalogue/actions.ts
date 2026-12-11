@@ -259,8 +259,8 @@ async function runCatalogue(data: FormData): Promise<string> {
         await write("daily_offers", access.token, { status: "pending" },
           `${target}&status=eq.draft&pickup_ends_at=gt.now`);
         message = "Offer submitted for approval.";
-      } else if (access.admin && operation === "edit_offer") {
-        const filter = `${target}&pickup_ends_at=gt.now`;
+      } else if (operation === "edit_offer") {
+        const filter = `${target}${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`;
         const [active] = await supabase<{ kitchen_id: string }[]>(`/rest/v1/daily_offers?select=kitchen_id${filter}`, access.token);
         if (!active) throw new FormError("This offer is unavailable. Refresh and try again.");
         await writeOffer(data, access, active.kitchen_id, offerDetails(data), filter);

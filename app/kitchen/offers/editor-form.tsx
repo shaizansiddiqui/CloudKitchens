@@ -46,7 +46,7 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
         if (pickupError) event.preventDefault();
       }}>
         <input type="hidden" name="workspace" value={path} />
-        <input type="hidden" name="operation" value={offer ? "edit_draft" : "offer"} />
+        <input type="hidden" name="operation" value={offer ? offer.status === "draft" ? "edit_draft" : "edit_offer" : "offer"} />
         <input type="hidden" name="kitchen_id" value={kitchen.id} />
         <input type="hidden" name="preserve" value="yes" />
         {offer && <input type="hidden" name="offer_id" value={offer.id} />}
