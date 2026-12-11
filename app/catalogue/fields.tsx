@@ -42,9 +42,9 @@ export function OfferFields({ offer, sectioned, total, pickupError }: { offer?: 
       {pickupError && <p id="pickup-error" className="notice notice-error" role="alert">{pickupError}</p>}
       <label>Pickup location and instructions<textarea name="pickup_location" defaultValue={offer?.pickup_location} required /></label>
       <label>
-        {offer?.photo_url ? "Replace meal photo" : "Meal photo"}
+        {offer?.photo_url ? "Replace meal photo from your device" : "Upload meal photo from your device"}
         <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
-        <small>{offer?.photo_url ? "Leave blank to keep the current photo. " : ""}Choose a JPEG, PNG or WebP up to 5 MB.</small>
+        <small>{offer?.photo_url ? "Leave blank to keep the current photo. " : ""}Choose a JPEG, PNG or WebP from your device, up to 5 MB. No photo URL is needed.</small>
       </label>
     </>
   );

@@ -65,9 +65,6 @@ function offerDetails(data: FormData) {
   if (!/^\d+$/.test(capacityText) || capacity > 2147483647) {
     throw new FormError("Enter a valid whole-number capacity.");
   }
-  const photo = value(data, "photo_url", false);
-  const photo_url = photo ? approvedPhotoUrl(photo) : undefined;
-  if (photo && !photo_url) throw new FormError("Use an HTTPS photo URL from approved storage.");
   const fulfillmentKinds = data.getAll("fulfillment_kind");
   if (fulfillmentKinds.some(kind => !configuredKinds.some(known => known === kind))) {
     throw new FormError("Choose available fulfillment services.");
@@ -75,7 +72,7 @@ function offerDetails(data: FormData) {
   const selection = data.has("configure_fulfillment") ? { fulfillment_kinds: fulfillmentKinds.length ? fulfillmentKinds : null } : {};
   return {
     ...selection,
-    service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity, photo_url,
+    service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity,
     pickup_location: value(data, "pickup_location"),
     price_paise: paise(data, "price"), fee_paise: paise(data, "fee") ?? 0,
   };
@@ -267,8 +264,9 @@ export async function manageCatalogue(data: FormData) {
           const [pending] = await supabase<{
             photo_url: string | null; price_paise: number | null; pickup_location: string;
           }[]>(`/rest/v1/daily_offers?select=photo_url,price_paise,pickup_location${target}`, access.token);
-          if (pending && (!pending.photo_url || !approvedPhotoUrl(pending.photo_url) || pending.price_paise === null || !pending.pickup_location.trim())) {
-            throw new FormError("Add the approved photo, meal price, and pickup details before publishing.");
+          if (pending && (!pending.photo_url || !approvedPhotoUrl(pending.photo_url)
+            || pending.price_paise === null || !pending.pickup_location.trim())) {
+            throw new FormError("Upload a meal photo, add the meal price, and enter pickup details before publishing.");
           }
         }
         await write("daily_offers", access.token, { status: "published" },

@@ -26,7 +26,7 @@ begin
 
   begin
     update public.daily_offers set photo_url = null where id = target;
-    raise exception 'The published offer lost its required photo';
+    raise exception 'The published offer lost its required uploaded photo';
   exception when check_violation then
     null;
   end;
