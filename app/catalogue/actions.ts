@@ -87,20 +87,24 @@ async function write(table: string, token: string, body: object, filter?: string
     body: JSON.stringify(body),
   });
   if (rows.length !== 1) throw new FormError("The offer changed or you no longer have access. Refresh and try again.");
+  return rows[0].id;
 }
 
 export async function signIn(data: FormData) {
   const destination = authDestination(data.get("return_to"), "/catalogue");
+  let stage = "rate limit";
   try {
     const password = data.get("password");
     if (typeof password !== "string" || !password) throw new FormError("Enter your email and password.");
     const email = value(data, "email");
     await authAttempt("password", email.toLowerCase());
+    stage = "provider";
     const session = await supabase<Session>("/auth/v1/token?grant_type=password", undefined, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
+    stage = "session";
     await saveSession(session);
   } catch (error) {
     if (error instanceof SupabaseError && error.code === "email_not_confirmed") {
@@ -111,6 +115,13 @@ export async function signIn(data: FormData) {
       : error instanceof SupabaseError && error.status === 429 ? "Too many attempts. Wait a few minutes and try again."
       : error instanceof SupabaseError && [400, 401].includes(error.status)
         ? "Check your email and password and try again." : "Sign-in is unavailable. Try again shortly.";
+    if (!(error instanceof FormError) && !(error instanceof SupabaseError && [400, 401, 429].includes(error.status))) {
+      console.error("Sign-in failed", {
+        stage,
+        status: error instanceof SupabaseError ? error.status : undefined,
+        errorType: error instanceof Error ? error.name : undefined,
+      });
+    }
     const retry = data.get("retry_at") === "auth" ? accountUrl("signin", destination) + "&" : destination + "?";
     redirect(retry + "error=" + encodeURIComponent(message));
   }
@@ -135,7 +146,7 @@ export async function manageCatalogue(data: FormData) {
   const workspace = typeof requestedPath === "string" &&
     (requestedPath === "/admin" || /^\/(?:kitchen\/offers(?:\/new|\/[\da-f-]{36}\/edit)?|admin\/offers(?:\/[\da-f-]{36})?)$/i.test(requestedPath))
     ? requestedPath : "/catalogue";
-  const successPath = workspace.startsWith("/kitchen/offers") ? "/kitchen/offers" : workspace;
+  let successPath = workspace.startsWith("/kitchen/offers") ? "/kitchen/offers" : workspace;
   let message: string;
   try {
     const access = await catalogueAccess();
@@ -176,7 +187,10 @@ export async function manageCatalogue(data: FormData) {
         await write("meals", access.token, details, `&id=eq.${id(data, "meal_id")}&kitchen_id=eq.${kitchen_id}`);
         message = "Meal updated.";
       } else {
-        await write("meals", access.token, { kitchen_id, ...details });
+        const meal = await write("meals", access.token, { kitchen_id, ...details });
+        if (workspace === "/kitchen/offers/new") {
+          successPath = `${workspace}?kitchen=${kitchen_id}&meal=${meal}`;
+        }
         message = "Meal added.";
       }
     } else if (operation === "offer") {
@@ -241,6 +255,7 @@ export async function manageCatalogue(data: FormData) {
   }
   revalidatePath("/");
   revalidatePath("/catalogue");
+  revalidatePath("/explore");
   revalidatePath("/meals/[id]", "page");
-  redirect(`${successPath}?notice=${encodeURIComponent(message)}`);
+  redirect(`${successPath}${successPath.includes("?") ? "&" : "?"}notice=${encodeURIComponent(message)}`);
 }

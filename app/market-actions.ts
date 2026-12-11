@@ -51,6 +51,7 @@ export async function toggleFavourite(offerId: string, saved: boolean) {
 }
 
 export async function submitPartner(data: FormData) {
+  if ((await catalogueAccess())?.admin) redirect("/partner");
   const options = readFulfillment(data);
   await write("/partner", "partner_applications", "POST", {
     fulfillment: options.length ? options : null,

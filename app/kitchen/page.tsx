@@ -25,22 +25,28 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
     supabase<QueueBooking[]>(
       `/rest/v1/bookings?select=${bookingSelect},bill:booking_bills(payments:booking_payments(method,duplicate,refund_status))&status=in.(requested,confirmed,ready,preparing,out_for_delivery,arrived)&order=status,response_deadline_at,id${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`,
       access.token,
-    ),
+    ).catch(() => null),
   ]);
   return (
     <Workspace title="Kitchen order queue">
       <section aria-labelledby="managed-kitchens">
-        <div className="market-section-head"><h2 id="managed-kitchens">Kitchens you manage</h2><Link className="primary-link" href="/partner">Register a kitchen</Link></div>
+        <div className="market-section-head"><h2 id="managed-kitchens">Kitchens you manage</h2><Link className="secondary-button" href="/partner">Register a kitchen</Link></div>
         <div className="market-grid">{kitchens.map(kitchen => <article className="card" key={kitchen.id}>
           <h3>{kitchen.name}</h3><p>{kitchen.locality}{kitchen.suspended ? " · Suspended" : ""}</p>
-          <div className="booking-actions"><Link href={`/catalogue#kitchen-${kitchen.id}`}>Add or edit meals</Link><Link href={`/kitchen/offers?kitchen=${kitchen.id}`}>Daily offers</Link><Link href={`/kitchen/fulfillment/${kitchen.id}`}>Fulfillment settings</Link><Link href={`/kitchen/bills?kitchen=${kitchen.id}`}>Bills</Link></div>
+          <div className="booking-actions">
+            {!kitchen.suspended && <Link className="primary-link" href={`/kitchen/offers/new?kitchen=${kitchen.id}`}>Add a meal or offer</Link>}
+            <Link href={`/kitchen/offers?kitchen=${kitchen.id}`}>Daily offers</Link>
+            <Link href={`/kitchen/fulfillment/${kitchen.id}`}>Fulfillment settings</Link>
+            <Link href={`/kitchen/bills?kitchen=${kitchen.id}`}>Bills</Link>
+          </div>
         </article>)}</div>
       </section>
       <WorkspaceNotice error={error} />
       <h2>Open orders</h2>
-      {bookings.length === 0 && <p>There are no open orders.</p>}
+      {bookings === null ? <WorkspaceNotice error="The order queue couldn’t load. You can still manage your kitchens and meal offers." />
+        : bookings.length === 0 && <p>There are no open orders.</p>}
       <div className="cards order-queue">
-        {bookings.map(booking => {
+        {bookings?.map(booking => {
           const payment = booking.bill?.payments.find(item => !item.duplicate);
           const assigned = access?.kitchens.includes(booking.kitchen_id);
           const action = nextHandoff(booking);

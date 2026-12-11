@@ -30,10 +30,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   if (!offer || offer.price_paise === null || offer.total_paise === null) redirect("/cart");
   const issue = preorderIssue(offer, quantity, now, enabled);
   const available = !issue;
-  const [{ options }, addresses, cash] = await Promise.all([
-    mealFulfillment(id),
-    access ? supabase<SavedAddress[]>("/rest/v1/customer_addresses?select=id,label,postal_code&order=label", access.token) : [],
-    cashCollectionEnabled(),
+  const { options } = await mealFulfillment(id);
+  const [addresses, cash] = await Promise.all([
+    available && access && options.some(option => option.kind === "delivery")
+      ? supabase<SavedAddress[]>("/rest/v1/customer_addresses?select=id,label,postal_code&order=label", access.token).catch(() => [])
+      : [],
+    available ? cashCollectionEnabled() : false,
   ]);
   const payment = paymentFlags();
   const student = access && !access.admin && !access.kitchens.length;

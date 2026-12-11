@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { accountUrl } from "../auth/destination";
 import { signOut } from "../catalogue/actions";
-import { accountSession, SupabaseError, supabase } from "../catalogue/data";
+import { accountSession, catalogueAccess, SupabaseError, supabase } from "../catalogue/data";
 import { addAddress, removeAddress, saveProfile } from "../market-actions";
 import { FormFeedback, type FeedbackParams } from "../market-views";
 import { SubmitButton } from "../submit-button";
@@ -13,6 +13,7 @@ const accommodationLabels = {
   other: "Other",
 };
 const signInLabels = { email: "Email and password", google: "Google", facebook: "Facebook" };
+const roleLabels = { admin: "Marketplace admin", kitchen: "Kitchen staff", student: "Student" };
 
 type Address = {
   id: string;
@@ -50,8 +51,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       `/rest/v1/customer_profiles?select=display_name&user_id=eq.${access.id}&limit=1`, access.token,
     ),
     loadAddresses(access.id, access.token),
+    catalogueAccess(),
   ]) : null;
-  const [profile, addresses] = data ?? [];
+  const [profile, addresses, membership] = data ?? [];
+  const role = membership?.status === "fulfilled" ? membership.value?.role : undefined;
   const displayName = profile?.status === "fulfilled" ? profile.value[0]?.display_name : undefined;
   const signInMethods = Object.entries(signInLabels).filter(([provider]) =>
     access?.identities?.some(identity => identity.provider === provider),
@@ -68,9 +71,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     </> : <>
       {feedback.status === "fulfilled" && <FormFeedback {...feedback.value} />}
       <nav className="category-links quick-links" aria-label="Your account">
-        <Link href="/bookings">My bookings</Link>
-        <Link href="/favourites">Favourites</Link>
-        <Link href="/cart">Cart</Link>
+        {role === "admin" && <Link href="/admin">Admin workspace</Link>}
+        {role === "kitchen" && <Link href="/kitchen">Kitchen dashboard</Link>}
+        {role === "student" && <>
+          <Link href="/bookings">My bookings</Link>
+          <Link href="/favourites">Favourites</Link>
+          <Link href="/cart">Cart</Link>
+        </>}
         <Link href="/help">Help &amp; support</Link>
       </nav>
       <div className="profile-layout">
@@ -81,6 +88,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <dt>Account email</dt>
             <dd>{access.email} {access.email_confirmed_at && <span>· Verified</span>}</dd>
           </dl>}
+          {role && <dl className="profile-email"><dt>Account role</dt><dd>{roleLabels[role]}</dd></dl>}
           {profile?.status === "fulfilled" ? <form className="card" action={saveProfile}>
             <label>Display name<input name="display_name" autoComplete="name" required maxLength={100}
               defaultValue={displayName} /></label>

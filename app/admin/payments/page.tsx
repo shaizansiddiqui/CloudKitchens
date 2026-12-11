@@ -13,9 +13,10 @@ export default async function PaymentsAdmin({ searchParams }: { searchParams: Pr
   const bills = access?.admin ? await supabase<BillCase[]>(
     `/rest/v1/booking_bills?select=*,booking:bookings!inner(status),payments:booking_payments(${paymentSelect})&order=number.desc&offset=${index * 50}&limit=50`,
     access.token,
-  ) : [];
+  ).catch(() => null) : [];
   return <Workspace admin title="Bills and payments">
-    {!access?.admin ? <p>Marketplace admin access is required.</p> : <>
+    {!access?.admin ? <p>Marketplace admin access is required.</p>
+      : bills === null ? <p className="notice notice-error" role="alert">Bills and payments couldn’t load.</p> : <>
       {!bills.length && <p>No bills on this page.</p>}
       <div className="cards">{bills.map(bill => {
         const primary = bill.payments.find(payment => !payment.duplicate);

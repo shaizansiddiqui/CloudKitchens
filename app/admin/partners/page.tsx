@@ -24,13 +24,8 @@ export default async function AdminPartners({ searchParams }: { searchParams: Pr
   return <Workspace admin title="Partners and marketplace features"><FormFeedback {...await searchParams} />
     {!access && <Link href="/sign-in?next=/admin/partners">Admin sign in</Link>}
     {access && !access.admin && <p>Marketplace admin access is required.</p>}
-    {data && <><section><h2>Operating mode</h2><form className="card" action={saveFeatures}>
-      <label>Marketplace mode<select name="mode" defaultValue={data[2][0]?.mode}><option value="preorder">Managed preorders</option><option value="directory">Directory browsing</option></select></label>
-      <label className="inline-check"><input type="checkbox" name="list_meal_plans" defaultChecked={data[2][0]?.list_meal_plans} /> Show published tiffin plans</label>
-      <SubmitButton>Save settings</SubmitButton>
-    </form></section>
-    <section><h2>Kitchen applications</h2>{!data[0].length && <p>No applications yet.</p>}
-      <div className="market-grid">{data[0].map(entry => <article className="card" key={entry.id}>
+    {data && <><section><h2>Kitchen applications</h2>{!data[0].length && <p>No applications yet.</p>}
+      <div className="market-grid">{[...data[0]].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending")).map(entry => <article className="card" key={entry.id}>
         <h3>{entry.kitchen_name}</h3><p>{entry.locality} · {entry.status}</p>
         <p>Registration: {entry.registration_number ?? "Not supplied"}{entry.registration_expiry && ` · expires ${entry.registration_expiry}`}</p>
         {entry.fulfillment && <FulfillmentPreview options={entry.fulfillment} admin />}
@@ -40,6 +35,11 @@ export default async function AdminPartners({ searchParams }: { searchParams: Pr
         </div>}
       </article>)}</div>
     </section>
+    <section><h2>Operating mode</h2><form className="card" action={saveFeatures}>
+      <label>Marketplace mode<select name="mode" defaultValue={data[2][0]?.mode}><option value="preorder">Managed preorders</option><option value="directory">Directory browsing</option></select></label>
+      <label className="inline-check"><input type="checkbox" name="list_meal_plans" defaultChecked={data[2][0]?.list_meal_plans} /> Show published tiffin plans</label>
+      <SubmitButton>Save settings</SubmitButton>
+    </form></section>
     <section><h2>Public kitchen contacts</h2>
       {data[4].length > 0 && <form className="card" action={saveKitchenContact}>
         <label>Kitchen<select name="kitchen_id" required>{data[4].map(kitchen => <option key={kitchen.id} value={kitchen.id}>{kitchen.name}</option>)}</select></label>

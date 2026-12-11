@@ -50,8 +50,8 @@ export async function SiteHeader() {
   const access = await catalogueAccess().catch(() => null);
   const account = <>
     <SectionLink className="account-link" href={access ? "/profile" : "/sign-in"}>{access ? "Profile" : "Sign in"}</SectionLink>
-    {access?.admin && <Link href="/admin">Admin</Link>}
-    {!!access?.kitchens.length && <Link href="/kitchen">Kitchen dashboard</Link>}
+    {access?.role === "admin" && <Link href="/admin">Admin</Link>}
+    {access?.role === "kitchen" && <Link href="/kitchen">Kitchen dashboard</Link>}
     {access && <form action={signOut}><SubmitButton className="secondary-button">Sign out</SubmitButton></form>}
   </>;
   return <SiteHeaderFrame account={account} menuAccount={account} />;

@@ -9,11 +9,11 @@ import type { Kitchen, Meal, Offer } from "../../catalogue/data";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
-export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment }: {
-  kitchen: Kitchen; meals: Meal[]; offer?: Offer; path: string; fulfillment: KitchenOption[];
+export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, initialMeal = "" }: {
+  kitchen: Kitchen; meals: Meal[]; offer?: Offer; path: string; fulfillment: KitchenOption[]; initialMeal?: string;
 }) {
   const [values, setValues] = useState({
-    meal: offer?.meal.id ?? "", price: offer?.price_paise == null ? "" : String(offer.price_paise / 100),
+    meal: offer?.meal.id ?? initialMeal, price: offer?.price_paise == null ? "" : String(offer.price_paise / 100),
     fee: String((offer?.fee_paise ?? 0) / 100), location: offer?.pickup_location ?? "",
     date: offer?.service_date ?? "",
     start: offer ? formDateTime(offer.pickup_starts_at).slice(11) : "",
@@ -51,7 +51,7 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment }: {
         <input type="hidden" name="kitchen_id" value={kitchen.id} />
         {offer && <input type="hidden" name="offer_id" value={offer.id} />}
         <h2>Meal</h2>
-        {offer ? <p>{offer.meal.name}</p> : <label>Meal<select name="meal_id" defaultValue="" required>
+        {offer ? <p>{offer.meal.name}</p> : <label>Meal<select name="meal_id" defaultValue={initialMeal} required>
           <option value="" disabled>Select a meal</option>
           {meals.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>}

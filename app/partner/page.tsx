@@ -31,18 +31,25 @@ export default async function PartnerPage({ searchParams }: { searchParams: Prom
       <Link className="primary-link" href={accountUrl("signup", "/partner")}>Create kitchen owner account</Link>
       <Link href={accountUrl("signin", "/partner")}>Kitchen owner sign-in</Link>
     </nav> : <>
-      {(access.admin || access.kitchens.length > 0) && <p><Link href="/kitchen">Open kitchen dashboard</Link></p>}
+      {access.role === "kitchen" && <nav className="booking-actions" aria-label="Manage your kitchen">
+        <Link className="primary-link" href="/kitchen/offers/new">Add a meal or offer</Link>
+        <Link href="/kitchen">Open kitchen dashboard</Link>
+      </nav>}
       {applications.length > 0 && <section aria-labelledby="applications">
         <h2 id="applications">Your applications</h2>
         <ul className="card">{applications.map(application => <li key={application.id}>{application.kitchen_name} · {statusLabels[application.status]}</li>)}</ul>
       </section>}
-      {pending ? <p className="notice">You can register another kitchen after your current application is reviewed.</p>
+      {access.role === "admin" ? <p><Link href="/admin/partners">Review kitchen applications</Link> from your admin account. Use a separate kitchen account to register a kitchen.</p>
+        : pending ? <p className="notice">You can register another kitchen after your current application is reviewed.</p>
         : <form className="card" action={submitPartner}>
           <label>Kitchen name<input name="kitchen_name" required maxLength={100} /></label>
           <label>Service locality<select name="locality" required><option>Dodhpur</option><option>Sir Syed Nagar</option></select></label>
           <label>FSSAI registration or licence number, if available<input name="registration_number" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} /></label>
           <label>Registration or licence expiry, if applicable<input name="registration_expiry" type="date" /></label>
-          <FulfillmentFields />
+          <details>
+            <summary>Set pickup and delivery options (optional)</summary>
+            <FulfillmentFields />
+          </details>
           <SubmitButton>Submit application</SubmitButton>
         </form>}
     </>}

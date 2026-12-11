@@ -12,14 +12,15 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     ? await supabase<BookingSummary[]>(
       `/rest/v1/bookings?select=${bookingSelect},bill:booking_bills(number,payments:booking_payments(${paymentSelect}))&student_id=eq.${access.id}&order=requested_at.desc,id&limit=100`,
       access.token,
-    )
+    ).catch(() => null)
     : [];
   return (
     <main className="bookings-page">
       <header className="marketplace-heading"><h1>My bookings</h1></header>
       {error && <p role="alert">{error}</p>}
       {!access && <BookingSignIn path="/bookings" />}
-      {access && (
+      {access && bookings === null && <p className="notice notice-error" role="alert">Your bookings couldn’t load. <Link href="/help">Get help</Link>.</p>}
+      {access && bookings && (
         <>
           {bookings.length === 0 && <p>You have no bookings yet.</p>}
           <div className="cards booking-list">

@@ -63,7 +63,8 @@ export const catalogueAccess = cache(async () => {
     supabase<{ user_id: string }[]>(`/rest/v1/marketplace_admins?select=user_id&user_id=eq.${id}`, token),
     supabase<{ kitchen_id: string }[]>(`/rest/v1/kitchen_staff?select=kitchen_id&user_id=eq.${id}`, token),
   ]);
-  return { id, token, admin: admins.length > 0, kitchens: assignments.map(row => row.kitchen_id) };
+  const role: "admin" | "kitchen" | "student" = admins.length ? "admin" : assignments.length ? "kitchen" : "student";
+  return { id, token, role, admin: role === "admin", kitchens: role === "kitchen" ? assignments.map(row => row.kitchen_id) : [] };
 });
 
 export type Kitchen = { id: string; name: string; locality: string; suspended: boolean };

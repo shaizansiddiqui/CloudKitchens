@@ -3,7 +3,7 @@
   "name": "homefin",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-04",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "fetch_redirect_error"],
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
