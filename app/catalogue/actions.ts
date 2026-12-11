@@ -42,11 +42,11 @@ function paise(data: FormData, name: string) {
 
 function kolkata(local: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) {
-    throw new FormError("Enter valid pickup and cutoff dates and times.");
+    throw new FormError("Enter valid pickup dates and times.");
   }
   const utc = new Date(`${local}:00Z`);
   if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 16) !== local) {
-    throw new FormError("Enter valid pickup and cutoff dates and times.");
+    throw new FormError("Enter valid pickup dates and times.");
   }
   return `${local}:00+05:30`;
 }
@@ -55,10 +55,8 @@ function offerDetails(data: FormData) {
   const service_date = value(data, "service_date");
   const pickup_starts_at = kolkata(`${service_date}T${value(data, "pickup_start")}`);
   const pickup_ends_at = kolkata(`${service_date}T${value(data, "pickup_end")}`);
-  const booking_cutoff_at = kolkata(value(data, "cutoff"));
-  if (pickup_starts_at >= pickup_ends_at || booking_cutoff_at > pickup_starts_at
-    || Date.parse(pickup_ends_at) <= Date.now()) {
-    throw new FormError("Use an upcoming pickup window with a cutoff at or before pickup starts.");
+  if (pickup_starts_at >= pickup_ends_at || Date.parse(pickup_ends_at) <= Date.now()) {
+    throw new FormError("Use an upcoming pickup window with pickup ending after it starts.");
   }
   const capacityText = value(data, "capacity");
   const capacity = Number(capacityText);
@@ -72,7 +70,7 @@ function offerDetails(data: FormData) {
   const selection = data.has("configure_fulfillment") ? { fulfillment_kinds: fulfillmentKinds.length ? fulfillmentKinds : null } : {};
   return {
     ...selection,
-    service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at, capacity,
+    service_date, pickup_starts_at, pickup_ends_at, booking_cutoff_at: pickup_starts_at, capacity,
     pickup_location: value(data, "pickup_location"),
     price_paise: paise(data, "price"), fee_paise: paise(data, "fee") ?? 0,
   };
@@ -102,7 +100,7 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
   if (!extension) throw new FormError("Choose a JPEG, PNG or WebP image.");
   const key = `${kitchen}/${access.id}/${randomUUID()}.${extension}`;
   const photoUrl = new URL(`/storage/v1/object/public/offer-photos/${key}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
-  const uploadPath = `/storage/v1/object/${key}`;
+  const uploadPath = `/storage/v1/object/offer-photos/${key}`;
   try {
     await supabase(uploadPath, access.token, {
       method: "POST",

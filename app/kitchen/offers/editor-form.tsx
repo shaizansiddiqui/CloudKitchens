@@ -20,14 +20,11 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
     date: offer?.service_date ?? "",
     start: offer ? formDateTime(offer.pickup_starts_at).slice(11) : "",
     end: offer ? formDateTime(offer.pickup_ends_at).slice(11) : "",
-    cutoff: offer ? formDateTime(offer.booking_cutoff_at) : "",
   });
   const [kinds, setKinds] = useState(offer?.fulfillment_kinds ?? []);
   const [validatePickup, setValidatePickup] = useState(false);
   const pickupError = values.start && values.end && values.start >= values.end
-    ? "Pickup must end after it starts."
-    : values.date && values.start && values.cutoff && values.cutoff > `${values.date}T${values.start}`
-      ? "Set the booking cutoff at or before pickup starts." : undefined;
+    ? "Pickup must end after it starts." : undefined;
   const meal = meals.find(item => item.id === values.meal);
   const total = values.price === "" ? "Price unavailable" : currency.format(Number(values.price) + Number(values.fee));
 
@@ -38,7 +35,7 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
     setValues({
       meal: offer?.meal.id ?? read("meal_id"), price: read("price"), fee: read("fee"),
       location: read("pickup_location"), date: read("service_date"), start: read("pickup_start"),
-      end: read("pickup_end"), cutoff: read("cutoff"),
+      end: read("pickup_end"),
     });
   }
 
@@ -86,7 +83,6 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
           <p>{values.location || "Add the pickup location"}</p>
           {values.date && <p>{values.date}{values.start && values.end && ` · ${values.start}–${values.end} IST`}</p>}
         </>}
-        {values.cutoff && <p>Book by {values.cutoff.replace("T", " ")} IST</p>}
         {meal && <dl className="offer-details">
           <div><dt>What’s included</dt><dd>{meal.contents}</dd></div>
           <div><dt>Portion</dt><dd>{meal.portion}</dd></div>

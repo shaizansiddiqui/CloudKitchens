@@ -36,9 +36,6 @@ export function OfferFields({ offer, sectioned, total, pickupError }: { offer?: 
       <label>Pickup ends (IST)
         <input name="pickup_end" aria-describedby={pickupError ? "pickup-error" : undefined} type="time" defaultValue={offer && formDateTime(offer.pickup_ends_at).slice(11)} required />
       </label>
-      <label>Booking cutoff (IST)
-        <input name="cutoff" aria-describedby={pickupError ? "pickup-error" : undefined} type="datetime-local" defaultValue={offer && formDateTime(offer.booking_cutoff_at)} required />
-      </label>
       {pickupError && <p id="pickup-error" className="notice notice-error" role="alert">{pickupError}</p>}
       <label>Pickup location and instructions<textarea name="pickup_location" defaultValue={offer?.pickup_location} required /></label>
       <label>
