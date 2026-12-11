@@ -83,14 +83,6 @@ function ManagedOffer({ offer, admin, now }: { offer: Offer; admin: boolean; now
             <OfferFields offer={offer} />
             <button>Save offer changes</button>
           </form>
-          <form action={manageCatalogue}>
-            <input type="hidden" name="operation" value="edit_meal" />
-            <input type="hidden" name="kitchen_id" value={offer.kitchen.id} />
-            <input type="hidden" name="meal_id" value={offer.meal.id} />
-            <h4>Meal details</h4>
-            <MealFields meal={offer.meal} />
-            <button>Save meal changes</button>
-          </form>
         </details>
       )}
       {operation && <form action={manageCatalogue}>

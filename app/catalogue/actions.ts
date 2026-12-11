@@ -115,7 +115,7 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
       errorCode: error instanceof SupabaseError ? error.code : undefined,
     });
     try {
-      await write("daily_offers", access.token, { ...details, status: "draft" }, filter);
+      await write("daily_offers", access.token, details, filter);
     } catch {
       throw new FormError("The photo couldn’t be uploaded and the offer could not be saved. Try again.");
     }

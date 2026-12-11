@@ -30,7 +30,7 @@ export function OfferList({ offers, admin = false, approvalTime }: {
               </form>}
           </div>
             : offer.status === "draft" ? <Link href={`/kitchen/offers/${offer.id}/edit`}>Edit draft</Link>
-            : <Link href={`/kitchen/offers/${offer.id}/edit`}>View submission</Link>}
+            : <Link href={`/kitchen/offers/${offer.id}/edit`}>Edit offer</Link>}
         </li>
       ))}
     </ul>
