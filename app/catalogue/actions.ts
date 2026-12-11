@@ -2,6 +2,7 @@
 
 import { authAttempt } from "../auth/rate-limit";
 import { configuredKinds } from "../fulfillment/data";
+import { isOfferId } from "../meals/data";
 import { approvedPhotoUrl } from "./photo-url";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -85,6 +86,38 @@ async function write(table: string, token: string, body: object, filter?: string
   });
   if (rows.length !== 1) throw new FormError("The offer changed or you no longer have access. Refresh and try again.");
   return rows[0].id;
+}
+
+export async function deleteMeal(kitchenId: string, mealId: string) {
+  const access = await catalogueAccess();
+  if (!access || (!access.admin && !access.kitchens.includes(kitchenId))) redirect("/catalogue");
+  if (!isOfferId(kitchenId) || !isOfferId(mealId)) redirect("/catalogue");
+  let offer: { id: string } | undefined;
+  let rows: { id: string }[];
+  try {
+    [offer] = await supabase<{ id: string }[]>(
+      `/rest/v1/daily_offers?select=id&kitchen_id=eq.${kitchenId}&meal_id=eq.${mealId}&limit=1`,
+      access.token,
+    );
+    if (offer) redirect("/catalogue?error=This meal has offers and cannot be deleted.");
+    rows = await supabase<{ id: string }[]>(
+      `/rest/v1/meals?select=id&id=eq.${mealId}&kitchen_id=eq.${kitchenId}`,
+      access.token,
+      {
+        method: "DELETE",
+        headers: { Prefer: "return=representation" },
+      },
+    );
+  } catch (error) {
+    if (error instanceof SupabaseError) {
+      redirect("/catalogue?error=The meal could not be deleted. Remove any linked offers first.");
+    }
+    throw error;
+  }
+  if (rows.length !== 1) redirect("/catalogue?error=The meal could not be deleted.");
+  revalidatePath("/catalogue");
+  revalidatePath("/kitchen/offers");
+  redirect("/catalogue?notice=Meal deleted.");
 }
 
 async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType<typeof catalogueAccess>>>,

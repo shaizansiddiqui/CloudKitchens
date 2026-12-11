@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { manageCatalogue, signIn } from "./actions";
+import { deleteMeal, manageCatalogue, signIn } from "./actions";
 import { catalogueAccess, configured, type Kitchen, type Meal, type Offer, offerSelect, supabase } from "./data";
 import { MealFields, OfferFields } from "./fields";
 import { OfferDetails, OfferPhoto } from "./offer-details";
+import { DeleteMealButton } from "./delete-meal-button";
 
 type KitchenMeal = Meal & { kitchen_id: string };
 
@@ -21,7 +22,11 @@ async function loadCatalogue() {
   return { access, kitchens, meals, offers, settings, now: Date.now() };
 }
 
-function EntryForms({ kitchen, meals }: { kitchen: Kitchen; meals: KitchenMeal[] }) {
+function EntryForms({ kitchen, meals, offerMealIds }: {
+  kitchen: Kitchen;
+  meals: KitchenMeal[];
+  offerMealIds: Set<string>;
+}) {
   return (
     <div className="cards">
       <details className="card">
@@ -42,6 +47,8 @@ function EntryForms({ kitchen, meals }: { kitchen: Kitchen; meals: KitchenMeal[]
           <MealFields meal={meal} />
           <button>Save meal changes</button>
         </form>
+        {offerMealIds.has(meal.id) ? <p>This meal has offers and cannot be deleted.</p>
+          : <DeleteMealButton action={deleteMeal.bind(null, kitchen.id, meal.id)} mealName={meal.name} />}
       </details>)}
       {meals.length > 0 && <details className="card">
         <summary>Add daily offer</summary>
@@ -148,7 +155,7 @@ export default async function CataloguePage({ searchParams }: {
                   <section key={kitchen.id} id={`kitchen-${kitchen.id}`}>
                     <h2>{kitchen.name}</h2>
                     <p>{kitchen.locality}{kitchen.suspended && " · Suspended"}</p>
-                    <EntryForms kitchen={kitchen} meals={meals} />
+                    <EntryForms kitchen={kitchen} meals={meals} offerMealIds={new Set(offers.map(offer => offer.meal.id))} />
                     {offers.length === 0 ? <p>No offers yet.</p>
                       : <div className="cards">{offers.map(offer => (
                         <ManagedOffer key={offer.id} offer={offer} admin={access.admin} now={result.now} />

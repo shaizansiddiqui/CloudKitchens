@@ -130,6 +130,10 @@ begin
   );
   assert found, 'Staff can edit active published meals in their assigned kitchen';
 
+  delete from public.meals
+  where id = '00000000-0000-4000-8000-000000000303';
+  assert not found, 'Staff cannot delete a meal with offers';
+
   update public.daily_offers set capacity = 9
   where id = '00000000-0000-4000-8000-000000000404';
   if found then
