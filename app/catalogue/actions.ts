@@ -12,6 +12,7 @@ import { saveSession, type Session } from "../auth/session";
 import { catalogueAccess, sessionCookie, SupabaseError, supabase } from "./data";
 
 class FormError extends Error {}
+class SavedWithoutPhotoError extends Error {}
 
 function value(data: FormData, name: string, required = true) {
   const entry = data.get(name);
@@ -107,8 +108,18 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
       headers: { "Content-Type": `image/${extension}`, "x-upsert": "false" },
       body: photo,
     });
-  } catch {
-    throw new FormError("The photo couldn’t be uploaded. Choose the file again and retry.");
+  } catch (error) {
+    console.error("Offer photo upload failed", {
+      kitchen,
+      status: error instanceof SupabaseError ? error.status : undefined,
+      errorCode: error instanceof SupabaseError ? error.code : undefined,
+    });
+    try {
+      await write("daily_offers", access.token, { ...details, status: "draft" }, filter);
+    } catch {
+      throw new FormError("The photo couldn’t be uploaded and the offer could not be saved. Try again.");
+    }
+    throw new SavedWithoutPhotoError();
   }
   try {
     return await write("daily_offers", access.token, { ...details, photo_url: photoUrl }, filter);
@@ -278,6 +289,10 @@ async function runCatalogue(data: FormData): Promise<string> {
       }
     }
   } catch (error) {
+    if (error instanceof SavedWithoutPhotoError) {
+      successPath = workspace.startsWith("/kitchen/offers") ? "/kitchen/offers" : workspace;
+      redirect(`${successPath}?notice=${encodeURIComponent("Offer saved without a photo. Edit the draft to add it later.")}`);
+    }
     const reason = error instanceof FormError ? error.message
       : error instanceof SupabaseError && error.code === "23503"
         ? "Select a meal that belongs to this kitchen."
