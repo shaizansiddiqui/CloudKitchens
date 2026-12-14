@@ -3,7 +3,7 @@ import { type Offer, offerSelect, supabase } from "../catalogue/data";
 export const isOfferId = (value: string) =>
   /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
-const publicOffers = `/rest/v1/daily_offers?select=${offerSelect}&status=eq.published&pickup_ends_at=gt.now&kitchen.suspended=eq.false`;
+const publicOffers = `/rest/v1/daily_offers?select=${offerSelect}&status=eq.published&pickup_ends_at=gt.now&sales_paused=eq.false&kitchen.suspended=eq.false`;
 
 export async function liveBookingEnabled() {
   const [[settings], [features]] = await Promise.all([

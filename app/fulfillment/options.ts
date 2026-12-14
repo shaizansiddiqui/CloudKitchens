@@ -24,3 +24,8 @@ export async function kitchenOptions(id: string, token: string) {
   );
   return config?.options ?? [];
 }
+
+
+export async function loadKitchenFulfillment(id: string, token?: string) {
+  return kitchenOptions(id, token ?? "");
+}

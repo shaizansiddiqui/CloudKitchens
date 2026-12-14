@@ -14,7 +14,7 @@ import { mealFulfillment } from "../../fulfillment/options";
 import { fulfillmentLabels } from "../../fulfillment/data";
 import { requestBooking } from "../../bookings/actions";
 import { BookingSignIn } from "../../bookings/views";
-import { catalogueAccess, configured, money, pickupDate, supabase } from "../../catalogue/data";
+import { catalogueAccess, configured, money, pickupDate, pickupTime, supabase } from "../../catalogue/data";
 import { approvedPhotoUrl } from "../../catalogue/photo-url";
 import { OfferPhoto, totalPrice } from "../../catalogue/offer-details";
 import { reviewSelect, type Review } from "../../reviews/data";
@@ -91,7 +91,9 @@ export default async function MealPage({ params, searchParams }: {
   const cartOffer = (await cookies()).get("ck_cart")?.value;
   const fulfillment = await mealFulfillment(id);
   const replacing = Boolean(cartOffer && cartOffer !== offer.id);
-  const canBook = fulfillment.options.length > 0 && bookingOpen && offer.servings_remaining > 0
+  const opensAt = offer.booking_opens_at ? Date.parse(offer.booking_opens_at) : null;
+  const canBook = fulfillment.options.length > 0 && bookingOpen && !offer.sales_paused && offer.servings_remaining > 0
+    && (opensAt === null || opensAt <= now)
     && Date.parse(offer.booking_cutoff_at) > now && offer.price_paise !== null;
 
   const directBooking = !fulfillment.configured && canBook && access && !access.admin && !access.kitchens.length;
@@ -105,10 +107,12 @@ export default async function MealPage({ params, searchParams }: {
   const looksLikePhone = /^\+?[\d ()-]+$/.test(contents) && /^\d{10,15}$/.test(contents.replace(/\D/g, ""));
   const description = looksLikePhone ? "" : contents;
   const bookingStatus = Date.parse(offer.booking_cutoff_at) <= now ? "Booking closed"
-    : offer.servings_remaining === 0 ? "Sold out"
-      : !bookingOpen ? "Booking paused"
-        : offer.price_paise === null ? "Price unavailable"
-          : `${offer.servings_remaining} ${offer.servings_remaining === 1 ? "serving" : "servings"} left`;
+    : offer.sales_paused ? "Sales paused"
+      : offer.servings_remaining === 0 ? "Sold out"
+        : opensAt !== null && opensAt > now ? `Opens ${pickupTime.format(new Date(offer.booking_opens_at!))} IST`
+          : !bookingOpen ? "Booking paused"
+            : offer.price_paise === null ? "Price unavailable"
+              : `${offer.servings_remaining} ${offer.servings_remaining === 1 ? "serving" : "servings"} left`;
 
   return (
     <main className="meal-page">

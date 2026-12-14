@@ -1,47 +1,45 @@
 -- Reusable master meals plus one-click daily availability.
 -- Existing daily_offers remain the per-date inventory and checkout snapshot.
 
-create type public.meal_approval_status as enum (
-  'draft', 'pending', 'approved', 'rejected', 'suspended', 'archived'
-);
-create type public.meal_course as enum ('breakfast', 'lunch', 'dinner', 'snacks');
+do $$ begin
+  create type public.meal_approval_status as enum ('draft', 'pending', 'approved', 'rejected', 'suspended', 'archived');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type public.meal_course as enum ('breakfast', 'lunch', 'dinner', 'snacks');
+exception when duplicate_object then null; end $$;
 
 alter table public.meals
-  add column description text not null default '',
-  add column vegetarian boolean not null default false,
-  add column course public.meal_course not null default 'dinner',
-  add column photo_url text
-    check (photo_url is null or (length(photo_url) <= 2048 and photo_url ~ '^https://[^[:space:]]+$')),
-  add column approval_status public.meal_approval_status not null default 'approved',
-  add column rejection_reason text,
-  add column submitted_at timestamptz,
-  add column approved_at timestamptz,
-  add column default_price_paise integer check (default_price_paise is null or default_price_paise >= 0),
-  add column compare_at_paise integer check (compare_at_paise is null or compare_at_paise >= 0),
-  add column default_fee_paise integer not null default 0 check (default_fee_paise >= 0),
-  add column default_capacity integer not null default 0 check (default_capacity >= 0),
-  add column default_pickup_location text not null default '',
-  add column default_pickup_start time not null default time '19:00',
-  add column default_pickup_end time not null default time '22:00',
-  add column default_booking_cutoff time not null default time '18:30',
-  add column default_booking_opens time,
-  add column default_fulfillment_kinds text[],
-  add column pending_revision jsonb,
-  add column approved_identity jsonb,
-  add constraint meals_pickup_window_chk check (default_pickup_start < default_pickup_end),
-  add constraint meals_cutoff_before_pickup_chk check (default_booking_cutoff <= default_pickup_start),
-  add constraint meals_opens_before_cutoff_chk check (
-    default_booking_opens is null or default_booking_opens <= default_booking_cutoff
-  );
+  add column if not exists description text not null default '',
+  add column if not exists vegetarian boolean not null default false,
+  add column if not exists course public.meal_course not null default 'dinner',
+  add column if not exists photo_url text,
+  add column if not exists approval_status public.meal_approval_status not null default 'approved',
+  add column if not exists rejection_reason text,
+  add column if not exists submitted_at timestamptz,
+  add column if not exists approved_at timestamptz,
+  add column if not exists default_price_paise integer,
+  add column if not exists compare_at_paise integer,
+  add column if not exists default_fee_paise integer not null default 0,
+  add column if not exists default_capacity integer not null default 0,
+  add column if not exists default_pickup_location text not null default '',
+  add column if not exists default_pickup_start time not null default time '19:00',
+  add column if not exists default_pickup_end time not null default time '22:00',
+  add column if not exists default_booking_cutoff time not null default time '18:30',
+  add column if not exists default_booking_opens time,
+  add column if not exists default_fulfillment_kinds text[],
+  add column if not exists pending_revision jsonb,
+  add column if not exists approved_identity jsonb;
+do $$ begin alter table public.meals add constraint meals_pickup_window_chk check (default_pickup_start < default_pickup_end); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.meals add constraint meals_cutoff_before_pickup_chk check (default_booking_cutoff <= default_pickup_start); exception when duplicate_object then null; end $$;
+do $$ begin alter table public.meals add constraint meals_opens_before_cutoff_chk check (default_booking_opens is null or default_booking_opens <= default_booking_cutoff); exception when duplicate_object then null; end $$;
 
 alter table public.meals alter column approval_status set default 'draft';
 
 alter table public.daily_offers
-  add column booking_opens_at timestamptz,
-  add column sales_paused boolean not null default false,
-  add constraint daily_offers_opens_before_cutoff_chk check (
-    booking_opens_at is null or booking_opens_at <= booking_cutoff_at
-  );
+  add column if not exists fulfillment_kinds text[],
+  add column if not exists booking_opens_at timestamptz,
+  add column if not exists sales_paused boolean not null default false;
+do $$ begin alter table public.daily_offers add constraint daily_offers_opens_before_cutoff_chk check (booking_opens_at is null or booking_opens_at <= booking_cutoff_at); exception when duplicate_object then null; end $$;
 
 -- Copy the latest saved offer onto each existing meal so owners are not asked to re-enter it.
 update public.meals as meal set
@@ -65,7 +63,6 @@ update public.meals as meal set
   default_booking_cutoff = coalesce(
     (offer.booking_cutoff_at at time zone 'Asia/Kolkata')::time, meal.default_booking_cutoff
   ),
-  default_fulfillment_kinds = coalesce(meal.default_fulfillment_kinds, offer.fulfillment_kinds),
   approved_identity = jsonb_build_object(
     'name', meal.name,
     'contents', meal.contents,
@@ -81,6 +78,26 @@ from (
   order by meal_id, (status = 'published') desc, service_date desc, pickup_starts_at desc, id
 ) as offer
 where offer.meal_id = meal.id;
+
+-- Backfill fulfillment defaults when the fulfillment column exists (added by catalogue_fulfillment migration).
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'daily_offers' and column_name = 'fulfillment_kinds'
+  ) then
+    execute $sql$
+      update public.meals as meal
+      set default_fulfillment_kinds = coalesce(meal.default_fulfillment_kinds, offer.fulfillment_kinds)
+      from (
+        select distinct on (meal_id) meal_id, fulfillment_kinds
+        from public.daily_offers
+        order by meal_id, (status = 'published') desc, service_date desc, pickup_starts_at desc, id
+      ) as offer
+      where offer.meal_id = meal.id and offer.fulfillment_kinds is not null
+    $sql$;
+  end if;
+end $$;
 
 update public.meals
 set approval_status = 'approved',
@@ -279,26 +296,48 @@ drop trigger if exists guard_meal_approval on public.meals;
 create trigger guard_meal_approval before insert or update on public.meals
   for each row execute function private.guard_meal_approval();
 
+create or replace function private.meal_has_live_offer(target_meal uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.daily_offers as offer
+    join public.kitchens as kitchen on kitchen.id = offer.kitchen_id
+    where offer.meal_id = target_meal and offer.status = 'published' and not offer.sales_paused
+      and offer.pickup_ends_at > now() and not kitchen.suspended
+  );
+$$;
+revoke all on function private.meal_has_live_offer(uuid) from public, anon, authenticated;
+grant execute on function private.meal_has_live_offer(uuid) to anon, authenticated;
+
+create or replace function private.meal_is_approved(target_meal uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.meals where id = target_meal and approval_status = 'approved');
+$$;
+revoke all on function private.meal_is_approved(uuid) from public, anon, authenticated;
+grant execute on function private.meal_is_approved(uuid) to anon, authenticated;
+
 drop policy if exists offers_public_read on public.daily_offers;
 create policy offers_public_read on public.daily_offers for select to anon, authenticated
   using (
     status = 'published' and not sales_paused and pickup_ends_at > now() and exists (
       select 1 from public.kitchens kitchen
-      join public.meals meal on meal.id = daily_offers.meal_id
       where kitchen.id = daily_offers.kitchen_id and not kitchen.suspended
-        and meal.approval_status = 'approved'
-    )
+    ) and private.meal_is_approved(meal_id)
   );
 
 drop policy if exists meals_public_read on public.meals;
 create policy meals_public_read on public.meals for select to anon, authenticated
-  using (exists (
-    select 1 from public.daily_offers as offer
-    join public.kitchens as kitchen on kitchen.id = offer.kitchen_id
-    where offer.meal_id = meals.id and offer.status = 'published' and not offer.sales_paused
-      and offer.pickup_ends_at > now() and not kitchen.suspended
-      and meals.approval_status = 'approved'
-  ));
+  using (approval_status = 'approved' and private.meal_has_live_offer(id));
+
+-- Staff/admin can create and update daily availability rows (publish/pause/resume/customize-today).
+-- The RPCs and triggers enforce approval/state rules; direct updates are limited to assigned kitchens.
+drop policy if exists daily_offers_manage on public.daily_offers;
+drop policy if exists daily_offers_write on public.daily_offers;
+create policy daily_offers_write on public.daily_offers for update to authenticated
+  using (private.is_admin() or private.is_kitchen_staff(kitchen_id))
+  with check (private.is_admin() or private.is_kitchen_staff(kitchen_id));
+drop policy if exists daily_offers_insert on public.daily_offers;
+create policy daily_offers_insert on public.daily_offers for insert to authenticated
+  with check (private.is_admin() or private.is_kitchen_staff(kitchen_id));
 
 create or replace function public.save_master_meal(target_kitchen uuid, target_meal uuid, details jsonb, submit boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -560,6 +599,8 @@ declare
   kinds text[];
   issue text;
   checked_at timestamptz := clock_timestamp();
+  committed integer;
+  next_capacity integer;
 begin
   select * into meal from public.meals where id = target_meal for update;
   if not found then return jsonb_build_object('error', 'This meal is unavailable.'); end if;
@@ -631,6 +672,11 @@ begin
   select * into offer from public.daily_offers
     where meal_id = meal.id and service_date = day for update;
   if found then
+    committed := offer.capacity - offer.servings_remaining;
+    next_capacity := case when overrides is null then offer.capacity else portions end;
+    if next_capacity < committed then
+      return jsonb_build_object('error', 'Today’s quantity cannot drop below portions already ordered.');
+    end if;
     if offer.status = 'published' then
       update public.daily_offers set
         sales_paused = false,
@@ -643,17 +689,10 @@ begin
         pickup_starts_at = case when overrides is null then offer.pickup_starts_at else pickup_start end,
         pickup_ends_at = case when overrides is null then offer.pickup_ends_at else pickup_end end,
         fulfillment_kinds = case when overrides is null then offer.fulfillment_kinds else kinds end,
-        capacity = case
-          when overrides is null then offer.capacity
-          when portions < (offer.capacity - offer.servings_remaining) then offer.capacity
-          else portions
-        end
+        capacity = next_capacity,
+        servings_remaining = next_capacity - committed
       where id = offer.id
-        and (overrides is null or portions >= (offer.capacity - offer.servings_remaining))
       returning * into offer;
-      if not found then
-        return jsonb_build_object('error', 'Today’s quantity cannot drop below portions already ordered.');
-      end if;
       return jsonb_build_object(
         'id', offer.id,
         'state', case
@@ -663,6 +702,7 @@ begin
         'existing', true
       );
     end if;
+    next_capacity := greatest(portions, committed);
     update public.daily_offers set
       pickup_starts_at = pickup_start,
       pickup_ends_at = pickup_end,
@@ -671,7 +711,8 @@ begin
       pickup_location = location,
       price_paise = price,
       fee_paise = fee,
-      capacity = greatest(portions, capacity - servings_remaining),
+      capacity = next_capacity,
+      servings_remaining = next_capacity - committed,
       photo_url = coalesce(photo_url, meal.photo_url),
       fulfillment_kinds = kinds,
       sales_paused = false,

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const adminLinks = [
   ["/admin", "Overview"],
+  ["/admin/meals", "Meal approvals"],
   ["/admin/offers", "Offer approvals"],
   ["/admin/partners", "Partners and features"],
   ["/admin/payments", "Bills and payments"],
@@ -13,8 +14,9 @@ const adminLinks = [
 
 const kitchenLinks = [
   ["/kitchen", "Order queue"],
-  ["/catalogue", "Meal catalogue"],
+  ["/kitchen/meals", "My Meals"],
   ["/kitchen/offers", "Daily offers"],
+  ["/catalogue", "Meal catalogue"],
   ["/kitchen/plans", "Tiffin plans"],
 ] as const;
 

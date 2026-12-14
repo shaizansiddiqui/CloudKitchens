@@ -10,7 +10,9 @@ export function totalPrice(offer: Offer) {
 
 export function availability(offer: Offer, now: number, bookingOpen = true) {
   if (Date.parse(offer.pickup_ends_at) <= now) return "Pickup ended";
+  if (offer.sales_paused) return "Sales paused";
   if (offer.servings_remaining === 0) return "Sold out";
+  if (offer.booking_opens_at && Date.parse(offer.booking_opens_at) > now) return `Opens ${pickupTime.format(new Date(offer.booking_opens_at))} IST`;
   if (Date.parse(offer.booking_cutoff_at) <= now) return "Booking closed";
   if (offer.price_paise === null) return "Booking requires a listed price";
   return bookingOpen ? `${offer.servings_remaining} available` : "Booking paused";

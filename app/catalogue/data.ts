@@ -77,17 +77,24 @@ export type Kitchen = { id: string; name: string; locality: string; suspended: b
 export type Meal = {
   id: string; name: string; contents: string; portion: string;
   dietary_notes: string | null; allergen_notes: string | null;
+  description?: string | null; vegetarian?: boolean; course?: "breakfast" | "lunch" | "dinner" | "snacks";
+  photo_url?: string | null; approval_status?: "draft" | "pending" | "approved" | "rejected" | "suspended" | "archived";
+  rejection_reason?: string | null; pending_revision?: unknown;
+  default_price_paise?: number | null; compare_at_paise?: number | null; default_fee_paise?: number;
+  default_capacity?: number; default_pickup_location?: string;
+  default_pickup_start?: string; default_pickup_end?: string; default_booking_cutoff?: string; default_booking_opens?: string | null;
+  default_fulfillment_kinds?: string[] | null;
 };
 export type Offer = {
   fulfillment_kinds: import("../fulfillment/data").ConfiguredKind[] | null;
   id: string; service_date: string; pickup_starts_at: string; pickup_ends_at: string;
-  booking_cutoff_at: string; pickup_location: string; price_paise: number | null;
+  booking_cutoff_at: string; booking_opens_at: string | null; pickup_location: string; price_paise: number | null;
   fee_paise: number; total_paise: number | null; capacity: number; servings_remaining: number;
-  photo_url: string | null;
+  photo_url: string | null; sales_paused?: boolean;
   status: "draft" | "pending" | "published" | "hidden"; meal: Meal; kitchen: Kitchen;
 };
 
-export const offerSelect = "id,fulfillment_kinds,service_date,pickup_starts_at,pickup_ends_at,booking_cutoff_at,pickup_location,price_paise,fee_paise,total_paise,capacity,servings_remaining,photo_url,status,meal:meals!inner(id,name,contents,portion,dietary_notes,allergen_notes),kitchen:kitchens!inner(id,name,locality,suspended)";
+export const offerSelect = "id,fulfillment_kinds,service_date,pickup_starts_at,pickup_ends_at,booking_cutoff_at,booking_opens_at,pickup_location,price_paise,fee_paise,total_paise,capacity,servings_remaining,photo_url,sales_paused,status,meal:meals!inner(id,name,contents,portion,dietary_notes,allergen_notes,description,vegetarian,course,photo_url,approval_status,rejection_reason,default_price_paise,default_fee_paise,default_capacity,default_pickup_location,default_pickup_start,default_pickup_end,default_booking_cutoff,default_booking_opens,default_fulfillment_kinds),kitchen:kitchens!inner(id,name,locality,suspended)";
 export const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 export const pickupDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",
