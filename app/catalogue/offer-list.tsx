@@ -25,6 +25,7 @@ export function OfferList({ offers, admin = false, approvalTime }: {
             {approvalTime !== undefined && offer.status === "pending" && !offer.kitchen.suspended && Date.parse(offer.pickup_ends_at) > approvalTime
               && <form action={manageCatalogue}>
                 <input type="hidden" name="workspace" value="/admin/offers" />
+                <input type="hidden" name="expected_photo" value={offer.photo_url ?? ""} />
                 <input type="hidden" name="offer_id" value={offer.id} />
                 <SubmitButton name="operation" value="publish">Approve and publish</SubmitButton>
               </form>}

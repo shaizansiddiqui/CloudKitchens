@@ -91,7 +91,7 @@ begin
   assert public.transition_booking(delivery_booking, 'preparing') ? 'id';
   assert public.transition_booking(delivery_booking, 'out_for_delivery') ? 'id';
   assert public.transition_booking(delivery_booking, 'arrived') ? 'id';
-  assert public.transition_booking(delivery_booking, 'delivered') ? 'id';
+  assert public.transition_booking(delivery_booking, 'delivered') ? 'error', 'An unpaid delivery cannot be completed';
 
   reset role;
   result := public.begin_booking_payment(residential_booking, 'test_qr');
@@ -115,7 +115,7 @@ begin
   perform public.settle_test_qr(residential_booking);
 
   result := public.begin_booking_payment(delivery_booking, 'online');
-  assert result ? 'id', 'Online payment remains available after delivery';
+  assert result ? 'id', 'Online payment remains available at delivery';
   attempt := (result->>'id')::uuid;
   update public.payment_attempts set state = 'open', provider_id = 'order_delivery' where id = attempt;
   assert public.begin_booking_payment(delivery_booking, 'online')->>'id' = attempt::text;
@@ -136,6 +136,11 @@ begin
   perform public.apply_booking_refund('refund-processed', 'refund.processed', 'pay_duplicate', 'rfnd_duplicate', 23000, 'processed');
   perform public.apply_booking_refund('refund-pending', 'refund.created', 'pay_duplicate', 'rfnd_duplicate', 23000, 'pending');
   assert (select refund_status from public.booking_payments where reference = 'pay_duplicate') = 'processed';
+
+  perform set_config('request.jwt.claim.sub', staff::text, true);
+  set local role authenticated;
+  assert public.transition_booking(delivery_booking, 'delivered') ? 'id', 'Payment unlocks delivery completion';
+  reset role;
 
   set local role authenticated;
   assert public.transition_booking(residential_booking, 'cancelled', 'Test cancellation') ? 'id';

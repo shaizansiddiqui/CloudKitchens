@@ -15,7 +15,7 @@ export default async function NewOffer({ searchParams }: {
   if (!access) return <AccessDenied />;
   const { kitchen, meal, error, notice } = await searchParams;
   const kitchens = (await workspaceKitchens(access)).filter(entry => !entry.suspended);
-  const selected = kitchens.find(entry => entry.id === kitchen) ?? kitchens[0];
+  const selected = kitchen ? kitchens.find(entry => entry.id === kitchen) : kitchens[0];
   const [meals, fulfillment] = selected ? await Promise.all([
     workspaceMeals(access, selected.id), kitchenOptions(selected.id, access.token),
   ]) : [[], []];
@@ -44,7 +44,7 @@ export default async function NewOffer({ searchParams }: {
             initialMeal={meals.find(item => item.id === meal)?.id ?? (meals.length === 1 ? meals[0].id : "")}
             meals={meals} path="/kitchen/offers/new" />
         </section>}
-      </> : <p>No active kitchens are assigned to this account. <Link href="/partner">Check your kitchen application</Link>.</p>}
+      </> : <p>This kitchen is unavailable. <Link href="/partner">Check your kitchen application</Link>.</p>}
     </Workspace>
   );
 }

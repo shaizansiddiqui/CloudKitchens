@@ -39,7 +39,13 @@ export async function supabase<T>(path: string, token?: string, init?: RequestIn
       : typeof error?.code === "string" ? error.code : undefined;
     throw new SupabaseError(response.status, code);
   }
-  return response.status === 204 ? undefined as T : response.json();
+  // PostgREST inserts with return=minimal succeed with an empty 201 body.
+  if (response.status === 204) return undefined as T;
+  if (response.status === 201) {
+    const body = await response.text();
+    return body ? JSON.parse(body) : undefined as T;
+  }
+  return response.json();
 }
 
 export const accountSession = cache(async () => {

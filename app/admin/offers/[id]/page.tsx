@@ -1,3 +1,4 @@
+import { reviewPublication } from "../../../catalogue/publication";
 import Link from "next/link";
 import { manageCatalogue } from "../../../catalogue/actions";
 import { OfferDetails, OfferPhoto, totalPrice } from "../../../catalogue/offer-details";
@@ -13,7 +14,10 @@ export default async function ReviewOffer({ params, searchParams }: {
   const { offer, now } = await workspaceOffer(access, id);
   if (!offer) return <AccessDenied admin />;
   const notice = await searchParams;
-  const publishable = offer.status === "pending" && !offer.kitchen.suspended && Date.parse(offer.pickup_ends_at) > now;
+  const issue = offer.status === "pending"
+    ? await reviewPublication(access.token, offer.id, offer.photo_url).catch(() => "Could not check this offer. Refresh to try again.")
+    : null;
+  const publishable = offer.status === "pending" && !issue;
   return (
     <Workspace admin title={offer.meal.name}>
       <WorkspaceNotice {...notice} />
@@ -23,11 +27,12 @@ export default async function ReviewOffer({ params, searchParams }: {
           <OfferDetails offer={offer} now={now} />
           {(publishable || offer.status === "published") && <form action={manageCatalogue}>
             <input type="hidden" name="workspace" value={`/admin/offers/${id}`} />
+            <input type="hidden" name="expected_photo" value={offer.photo_url ?? ""} />
             <input type="hidden" name="offer_id" value={id} />
             <button name="operation" value={publishable ? "publish" : "hide"}>{publishable ? "Approve and publish" : "Hide offer"}</button>
           </form>}
-          {offer.status === "pending" && !publishable && <p>Publishing requires an active kitchen and an upcoming pickup window.</p>}
-          {(offer.status === "published" || offer.status === "hidden") && <Link href={`/offers/${id}`}>View public offer</Link>}
+          {issue && <p className="notice notice-error" role="alert">{issue}</p>}
+          {offer.status === "published" && <Link href={`/offers/${id}`}>View public offer</Link>}
         </article>
         <aside className="card offer-preview">
           <p className="preview-label">Student preview</p>

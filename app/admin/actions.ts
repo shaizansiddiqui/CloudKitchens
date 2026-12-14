@@ -6,6 +6,29 @@ import { catalogueAccess, supabase } from "../catalogue/data";
 import { isOfferId } from "../meals/data";
 import { supportCategories } from "./data";
 
+export async function toggleKitchenSuspension(kitchenId: string, suspended: boolean) {
+  const access = await catalogueAccess();
+  if (!access?.admin || !isOfferId(kitchenId)) redirect("/admin");
+
+  try {
+    const rows = await supabase<{ id: string }[]>(`/rest/v1/kitchens?id=eq.${kitchenId}&select=id`, access.token, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ suspended }),
+    });
+    if (rows.length !== 1) throw new Error("Kitchen unavailable");
+  } catch {
+    fail("/admin#kitchens", suspended ? "The kitchen could not be suspended." : "The kitchen could not be reactivated.");
+  }
+  revalidatePath("/admin");
+  revalidatePath("/kitchen");
+  revalidatePath("/partner");
+  revalidatePath("/explore");
+  revalidatePath("/kitchens");
+  revalidatePath("/");
+  redirect("/admin#kitchens");
+}
+
 function fail(path: string, message: string) {
   redirect(`${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(message)}`);
 }

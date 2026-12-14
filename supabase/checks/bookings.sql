@@ -1,6 +1,6 @@
 begin;
 
-update public.marketplace_settings set live_booking_enabled = true;
+update public.marketplace_settings set live_booking_enabled = true, cash_collection_enabled = true;
 update public.daily_offers set capacity = 1
 where id = '00000000-0000-4000-8000-000000000401';
 
@@ -78,6 +78,9 @@ begin
   set local role authenticated;
   assert public.transition_booking(final_booking, 'confirmed') ? 'id', 'Assigned staff can confirm';
   assert public.transition_booking(final_booking, 'ready') ? 'id', 'Assigned staff can mark ready';
+  assert public.transition_booking(final_booking, 'collected') ? 'error', 'An unpaid pickup cannot be completed';
+  assert public.record_booking_cash(final_booking,
+    (select amount from public.booking_bills where booking_id = final_booking)) ? 'ok', 'Staff can record cash';
   assert public.transition_booking(final_booking, 'collected') ? 'id', 'Assigned staff can record collection';
   reset role;
   assert (select servings_remaining from public.daily_offers where id = offer.id) = 0,

@@ -4,6 +4,7 @@ import { billing, canCollect, cashCollectionEnabled, endedBooking, paymentStatus
 import { CollectPayment, OnlinePayment, PaymentRefresh } from "../../payments/controls";
 import { paymentFlags } from "../../payments/flags";
 import { onlineMinimumPaise } from "../../payments/amount";
+import { completionBlocked, completionNotice } from "../completion";
 import { nextHandoff, statusLabels } from "../handoff";
 import { catalogueAccess, money, pickupDate, supabase } from "../../catalogue/data";
 import { isOfferId } from "../../meals/data";
@@ -71,9 +72,10 @@ export default async function BookingPage({ params, searchParams }: {
   const active = !endedBooking(booking.status) && (booking.status !== "requested" || canCancel);
   const staff = permissions?.staff;
   const forward = staff && active ? nextHandoff(booking) : undefined;
+  const blocked = Boolean(forward && completionBlocked(forward.status, bill?.amount ?? 0, Boolean(payment)));
   const canPay = Boolean(bill?.amount && !payment && active);
   const canPayOnline = flags.online && (bill?.amount ?? 0) >= onlineMinimumPaise;
-  const canReview = student && booking.status === "collected";
+  const canReview = student && ["collected", "delivered"].includes(booking.status);
   const [review] = canReview ? await supabase<(Review & { hidden: boolean })[]>(
     `/rest/v1/reviews?select=${reviewSelect},hidden&booking_id=eq.${id}`, access.token,
   ) : [];
@@ -91,7 +93,10 @@ export default async function BookingPage({ params, searchParams }: {
         <BookingTerms booking={booking} />
         {handoff?.address && <p><strong>Handoff address</strong> · {handoff.address}</p>}
         {handoff?.instructions && <p>{handoff.instructions}</p>}
-        {forward && <form action={changeBooking.bind(null, id, forward.status, "order")}><SubmitButton>{forward.label}</SubmitButton></form>}
+        {forward && !blocked && <form action={changeBooking.bind(null, id, forward.status, "order")}><SubmitButton>{forward.label}</SubmitButton></form>}
+        {forward && blocked && <p className="notice notice-warning" role="alert">
+          {completionNotice} <a href="#payment">Record the payment</a>, then complete the handoff.
+        </p>}
         {student && canCancel && (
           <details><summary>Cancel booking</summary>
             <form action={changeBooking.bind(null, id, "cancelled", "student")}>

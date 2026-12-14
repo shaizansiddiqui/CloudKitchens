@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { cartQuantity } from "../cart/quantity";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -13,14 +13,15 @@ import { cashCollectionEnabled } from "../payments/data";
 import { paymentFlags } from "../payments/flags";
 import { CheckoutOptions } from "./options-form";
 
-export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ error?: string; key?: string }> }) {
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const jar = await cookies();
   const id = jar.get("ck_cart")?.value;
-  const quantity = Math.max(1, Math.min(20, Number(jar.get("ck_cart_quantity")?.value) || 1));
+  const quantity = cartQuantity(jar.get("ck_cart_quantity")?.value);
   const cartKey = jar.get("ck_cart_key")?.value;
   if (!id || !isOfferId(id)) redirect("/cart");
-  const [{ offer, now }, enabled, access, { error, key }] = await Promise.all([loadPublicOffer(id), liveBookingEnabled(), catalogueAccess(), searchParams]);
-  if (access && cartKey && isOfferId(cartKey)) {
+  if (!quantity || !cartKey || !isOfferId(cartKey)) redirect("/cart?error=changed");
+  const [{ offer, now }, enabled, access, { error }] = await Promise.all([loadPublicOffer(id), liveBookingEnabled(), catalogueAccess(), searchParams]);
+  if (access) {
     const [submitted] = await supabase<{ id: string }[]>(
       `/rest/v1/bookings?select=id&student_id=eq.${access.id}&offer_id=eq.${id}&request_key=eq.${cartKey}`,
       access.token,
@@ -29,8 +30,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   }
   if (!offer || offer.price_paise === null || offer.total_paise === null) redirect("/cart");
   const issue = preorderIssue(offer, quantity, now, enabled);
-  const available = !issue;
   const { options } = await mealFulfillment(id);
+  const available = !issue && options.length > 0;
   const [addresses, cash] = await Promise.all([
     available && access && options.some(option => option.kind === "delivery")
       ? supabase<SavedAddress[]>("/rest/v1/customer_addresses?select=id,label,postal_code&order=label", access.token).catch(() => [])
@@ -38,10 +39,10 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     available ? cashCollectionEnabled() : false,
   ]);
   const payment = paymentFlags();
-  const student = access && !access.admin && !access.kitchens.length;
+  const student = access && !access.admin && !access.kitchens.length ? access : null;
   const action = available && student ? requestBooking.bind(
-    null, offer.id, cartKey && isOfferId(cartKey) ? cartKey : key && isOfferId(key) ? key : randomUUID(),
-    { price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
+    null, offer.id, cartKey,
+    { buyer: student.id, price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
       start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at, quantity },
     options,
   ) : undefined;

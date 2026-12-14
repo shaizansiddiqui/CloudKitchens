@@ -1,3 +1,6 @@
+import { BookingFields } from "../../checkout/options-form";
+import { cashCollectionEnabled } from "../../payments/data";
+import { paymentFlags } from "../../payments/flags";
 import { cache } from "react";
 import { Breadcrumbs } from "../../breadcrumbs";
 import { publicMetadata } from "../../seo";
@@ -91,6 +94,9 @@ export default async function MealPage({ params, searchParams }: {
   const canBook = fulfillment.options.length > 0 && bookingOpen && offer.servings_remaining > 0
     && Date.parse(offer.booking_cutoff_at) > now && offer.price_paise !== null;
 
+  const directBooking = !fulfillment.configured && canBook && access && !access.admin && !access.kitchens.length;
+  const cash = directBooking && offer.total_paise ? await cashCollectionEnabled() : false;
+  const flags = paymentFlags();
   const hasApprovedPhoto = offer.photo_url !== null && Boolean(approvedPhotoUrl(offer.photo_url));
   const cutoff = pickupDate.format(new Date(offer.booking_cutoff_at)) + " IST";
   const pickupWindow = pickupDate.formatRange(new Date(offer.pickup_starts_at), new Date(offer.pickup_ends_at)) + " IST";
@@ -149,13 +155,13 @@ export default async function MealPage({ params, searchParams }: {
           {canBook && access && (access.admin || access.kitchens.length > 0) && (
             <p>Use a student account to request a meal. <Link href="/bookings">Switch accounts</Link></p>
           )}
-          {!fulfillment.configured && canBook && access && !access.admin && !access.kitchens.length && offer.price_paise !== null && (
+          {directBooking && offer.price_paise !== null && offer.total_paise !== null && (
             <form action={requestBooking.bind(null, offer.id, retryKey ?? randomUUID(), {
-              price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
+              buyer: access.id, price: offer.price_paise, fee: offer.fee_paise, location: offer.pickup_location,
               start: offer.pickup_starts_at, end: offer.pickup_ends_at, cutoff: offer.booking_cutoff_at,
             }, fulfillment.options)}>
-              <label>Pickup name<input name="handoff_name" autoComplete="name" required maxLength={100} /></label>
-              <SubmitButton>Request booking</SubmitButton>
+              <BookingFields total={offer.total_paise} cash={cash} online={flags.online}
+                qr={flags.qr || flags.testQr} submitLabel="Request booking" />
             </form>
           )}
           {!canBook && <Link className="secondary-button meal-browse" href={browse}>Browse available meals</Link>}

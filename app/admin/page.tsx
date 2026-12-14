@@ -7,7 +7,7 @@ import { catalogueAccess, pickupDate, supabase } from "../catalogue/data";
 import { isOfferId } from "../meals/data";
 import { type Review, reviewSelect } from "../reviews/data";
 import { ReviewFeedback } from "../reviews/views";
-import { moderateReview, saveSupportCase } from "./actions";
+import { moderateReview, saveSupportCase, toggleKitchenSuspension } from "./actions";
 import { supportCategories, type SupportCategory } from "./data";
 
 type Report = Record<"requested" | "collected" | "repeat_orders" | "cancelled", number>;
@@ -63,6 +63,9 @@ export default async function AdminPage({ searchParams }: {
     supabase<{ live_booking_enabled: boolean; response_minutes: number }[]>(
       "/rest/v1/marketplace_settings?select=live_booking_enabled,response_minutes", access.token,
     ),
+    supabase<{ id: string; name: string; locality: string; suspended: boolean }[]>(
+      "/rest/v1/kitchens?select=id,name,locality,suspended&order=name", access.token,
+    ),
   ]) : null;
   const bookingFilter = (filterBooking ? "&booking=" + filterBooking : "") + (days ? "&period=" + days : "");
 
@@ -72,7 +75,7 @@ export default async function AdminPage({ searchParams }: {
       {!access && <BookingSignIn path="/admin" />}
       {access && !access.admin && <p>Use an admin account to manage reviews, support cases, and reports.</p>}
       {reportData && (() => {
-        const [report, reviewRows, caseRows, [settings]] = reportData;
+        const [report, reviewRows, caseRows, [settings], kitchens] = reportData;
         return (
           <>
             {settings && <section className="card">
@@ -96,6 +99,20 @@ export default async function AdminPage({ searchParams }: {
                 <SubmitButton>Save response window</SubmitButton>
               </form>
             </section>}
+            <section className="card" id="kitchens">
+              <h2>Kitchens</h2>
+              <p>Suspend a kitchen to hide its public offers and block new bookings. Existing bookings remain manageable.</p>
+              {kitchens.length === 0 ? <p>No kitchens.</p> : <div className="cards">{kitchens.map(kitchen => (
+                <article key={kitchen.id} className="card">
+                  <h3>{kitchen.name}</h3>
+                  <p>{kitchen.locality} · {kitchen.suspended ? "Suspended" : "Active"}</p>
+                  <form action={toggleKitchenSuspension.bind(null, kitchen.id, !kitchen.suspended)}>
+                    <SubmitButton>{kitchen.suspended ? "Reactivate kitchen" : "Suspend kitchen"}</SubmitButton>
+                  </form>
+                </article>
+              ))}</div>}
+            </section>
+
             <section className="card">
               <h2>Booking report</h2>
               <p>{start ? start + " to " + end : "All time"} · Asia/Kolkata</p>

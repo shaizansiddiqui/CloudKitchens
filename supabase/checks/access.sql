@@ -154,10 +154,13 @@ begin
   begin
     insert into public.marketplace_admins (user_id) values (auth.uid());
     raise exception 'Dodhpur staff could grant themselves admin access';
-  exception when insufficient_privilege then null;
+  exception
+    when insufficient_privilege then null;
+    when check_violation then
+      assert sqlerrm = 'An account can be a marketplace admin or kitchen staff, but cannot hold both roles.';
   end;
 
-  update public.daily_offers set status = 'pending'
+  update public.daily_offers set status = 'pending', price_paise = 8000
   where id = '00000000-0000-4000-8000-000000000403';
   if not found then
     raise exception 'Dodhpur staff could not submit an assigned draft';

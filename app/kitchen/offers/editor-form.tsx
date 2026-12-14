@@ -61,14 +61,19 @@ export function OfferEditorForm({ kitchen, meals, offer, path, fulfillment, init
           <legend>Fulfillment for this meal</legend>
           <input type="hidden" name="configure_fulfillment" value="yes" />
           <p>Select the services available for this meal. Leave all unchecked to offer every configured service. Keep any private residential address out of the public pickup point.</p>
+          {offer?.status === "published" && <p className="notice" role="status">Saving these changes returns the offer to admin review and removes it from the student catalogue until it is approved again.</p>}
           {fulfillment.map(option => <label className="inline-check" key={option.kind}>
             <input type="checkbox" name="fulfillment_kind" value={option.kind} defaultChecked={kinds.includes(option.kind)} />
             {fulfillmentLabels[option.kind]}
           </label>)}
         </fieldset>}
         <div className="booking-actions">
-          <SubmitButton name="intent" value="submit" disabled={pending}>Submit for approval</SubmitButton>
-          <SubmitButton className="secondary-button" name="intent" value="draft" disabled={pending}>Save draft</SubmitButton>
+          {!offer || offer.status === "draft" ? <>
+            <SubmitButton name="intent" value="submit" disabled={pending}>Submit for approval</SubmitButton>
+            <SubmitButton className="secondary-button" name="intent" value="draft" disabled={pending}>Save draft</SubmitButton>
+          </> : <SubmitButton disabled={pending}>
+            {offer.status === "published" ? "Submit changes for approval" : "Save changes"}
+          </SubmitButton>}
         </div>
       </form>
       <aside className="card offer-preview" aria-label="Student offer preview">

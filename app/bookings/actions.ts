@@ -1,5 +1,6 @@
 "use server";
 
+import { checkoutAmounts, checkoutPayments } from "../payments/amount";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -32,35 +33,46 @@ async function bookingRpc<T = BookingResult>(name: string, token: string, body: 
 
 export async function requestBooking(
   offerId: string, retryKey: string,
-  terms: { price: number; fee: number; location: string; start: string; end: string; cutoff: string; quantity?: number },
+  terms: { buyer: string; price: number; fee: number; location: string; start: string; end: string; cutoff: string; quantity?: number },
   options: MealOption[], data: FormData,
 ) {
   if (!isOfferId(offerId) || !isOfferId(retryKey)) redirect("/");
-  const checkout = data.get("source") === "checkout";
+  const checkout = terms.quantity !== undefined;
   const path = checkout ? "/checkout" : `/meals/${offerId}`;
   const access = await catalogueAccess();
   if (!access) redirect(`${path}?error=Sign%20in%20to%20request%20a%20booking.`);
-  const name = data.get("handoff_name");
-  const option = options.find(item => item.kind === (data.get("fulfillment") ?? "legacy"));
+  if (access.id !== terms.buyer || access.admin || access.kitchens.length) {
+    redirect(checkout ? "/cart?error=changed" : path);
+  }
+  const quantity = terms.quantity ?? 1;
+  if (checkout) {
+    const jar = await cookies();
+    if (jar.get("ck_cart")?.value !== offerId || jar.get("ck_cart_key")?.value !== retryKey
+      || jar.get("ck_cart_quantity")?.value !== String(quantity)) redirect("/cart?error=changed");
+  }
+  const name = String(data.get("handoff_name") ?? "").trim();
+  if (!name || name.length > 100) redirect(path + "?error=" + encodeURIComponent("Enter a name of up to 100 characters."));
+  const option = options.find(item => item.kind === (checkout ? data.get("fulfillment") : "legacy"));
   const payment = String(data.get("payment") ?? "handoff");
   const flags = paymentFlags();
-  if (!option || (option.kind === "delivery" && !deliveryEnabled())
-    || (payment === "cash" && !await cashCollectionEnabled())
-    || (payment.startsWith("online") && !flags.online) || (payment === "upi" && !flags.qr && !flags.testQr)) {
-    redirect(path + "?error=" + encodeURIComponent("Review the available fulfillment and payment options."));
-  }
-  const address = String(data.get("saved_address") ?? "");
+  const unavailable = path + "?error=" + encodeURIComponent("Review the available fulfillment and payment options.");
+  if (!option || (option.kind === "delivery" && !deliveryEnabled())) redirect(unavailable);
+  const { total } = checkoutAmounts(terms.price, quantity, option);
+  const methods = checkoutPayments(total, flags.online, total > 0 && await cashCollectionEnabled(), flags.qr || flags.testQr);
+  if (total === 0 ? payment !== "handoff" : !methods.includes(payment)) redirect(unavailable);
+  const address = option.kind === "delivery" ? String(data.get("saved_address") ?? "") : "";
+  if (address && !isOfferId(address)) redirect(unavailable);
   const result = await bookingRpc("request_fulfilled_booking", access.token, {
     target_offer: offerId,
     retry_key: retryKey,
-    pickup_name: typeof name === "string" ? name : null,
+    pickup_name: name,
     expected_price: terms.price,
     expected_fee: terms.fee,
     expected_location: terms.location,
     expected_start: terms.start,
     expected_end: terms.end,
     expected_cutoff: terms.cutoff,
-    requested_quantity: terms.quantity ?? 1,
+    requested_quantity: quantity,
     selected_kind: option.kind, selected_version: option.version, selected_fee: option.fee,
     selected_payment: payment, saved_address: isOfferId(address) ? address : null,
     new_address: data.get("new_address") || null, postal_code: data.get("postal_code") || null,
@@ -70,7 +82,7 @@ export async function requestBooking(
   }
   if (checkout) {
     const jar = await cookies();
-    if (jar.get("ck_cart")?.value === offerId && (!jar.has("ck_cart_key") || jar.get("ck_cart_key")?.value === retryKey)) {
+    if (jar.get("ck_cart")?.value === offerId && jar.get("ck_cart_key")?.value === retryKey) {
       for (const name of ["ck_cart", "ck_cart_key", "ck_cart_quantity", "ck_cart_fulfillment"]) jar.delete(name);
     }
   }

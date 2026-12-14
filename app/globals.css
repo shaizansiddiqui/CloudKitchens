@@ -644,6 +644,16 @@ input[type="checkbox"], input[type="radio"] {
 .offer-details .pickup-ticket { grid-column: 1 / -1; }
 .checkout-lines + form, .pickup-ticket + p, .card form + .hero-actions { margin-block-start: 16px; }
 .order-queue .secondary-button { color: var(--leaf); }
+.notice-warning { color: #6d450e; background: #fff0ce; border-inline-start: 4px solid var(--orange-action); }
+.queue-watcher { display: grid; gap: 10px; }
+.queue-watcher-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.queue-watcher-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.queue-watcher span { color: var(--secondary); font-size: 0.9375rem; }
+.queue-watcher .secondary-button { min-height: 44px; }
+.queue-alert { margin: 0; }
+.queue-count { color: var(--secondary); font-weight: 500; }
+.queue-deadline { color: #6d450e; font-weight: 600; }
+.queue-deadline-overdue { color: #822e29; }
 .comparison td { color: var(--secondary); }
 .comparison a:focus-visible { outline-offset: 2px; }
 .workspace-nav a { text-decoration-color: var(--stone); }

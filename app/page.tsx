@@ -80,7 +80,7 @@ export default function HomePage() {
       <section className="campus-section campus-menu" aria-labelledby="featured">
         <div className="campus-container">
           <div className="campus-section-heading">
-            <div><h2 id="featured">Aaj Ka Menu</h2><p>See what local kitchens are listing, with prices and pickup times on each meal.</p></div>
+            <div><h2 id="featured">Upcoming Meals</h2><p>See what local kitchens are listing next, with prices and pickup times on each meal.</p></div>
             <Link href="/explore">View all meals <InterfaceIcon name="arrow" /></Link>
           </div>
           <form id="meal-search" action="/explore" className="campus-search" aria-label="Find campus meals">

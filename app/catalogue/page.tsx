@@ -108,6 +108,7 @@ function ManagedOffer({ offer, admin, now }: { offer: Offer; admin: boolean; now
           )}
           {operation && <form action={manageCatalogue}>
             <input type="hidden" name="operation" value={operation} />
+            <input type="hidden" name="expected_photo" value={offer.photo_url ?? ""} />
             <input type="hidden" name="offer_id" value={offer.id} />
             <button type="submit">{labels[operation]}</button>
           </form>}

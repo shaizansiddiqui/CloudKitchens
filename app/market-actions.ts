@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { accountSession, catalogueAccess, supabase } from "./catalogue/data";
+import { accountSession, catalogueAccess, SupabaseError, supabase } from "./catalogue/data";
 import { readFulfillment } from "./fulfillment/data";
 import { isOfferId } from "./meals/data";
 
@@ -50,15 +50,41 @@ export async function toggleFavourite(offerId: string, saved: boolean) {
     saved ? undefined : { offer_id: offerId }, false, "resolution=ignore-duplicates,return=minimal");
 }
 
-export async function submitPartner(data: FormData) {
-  if ((await catalogueAccess())?.admin) redirect("/partner");
+export async function submitPartner(_previous: string, data: FormData): Promise<string> {
+  const access = await catalogueAccess();
+  if (!access) redirect("/sign-in?next=/partner");
+  if (access.admin) redirect("/admin/partners");
+
+  const name = field(data, "kitchen_name");
+  const locality = field(data, "locality");
+  const registration = field(data, "registration_number");
+  const expiry = field(data, "registration_expiry");
+  if (!name || name.length > 100) return "Enter a kitchen name of up to 100 characters.";
+  if (!["Dodhpur", "Sir Syed Nagar"].includes(locality)) return "Choose a service locality.";
+  if (registration && !/^[0-9]{14}$/.test(registration)) return "Enter a 14-digit FSSAI number or leave it blank.";
+  if (expiry && !registration) return "Enter the FSSAI number for this expiry date or clear the date.";
+
   const options = readFulfillment(data);
-  await write("/partner", "partner_applications", "POST", {
-    fulfillment: options.length ? options : null,
-    kitchen_name: field(data, "kitchen_name"), locality: field(data, "locality"),
-    registration_number: field(data, "registration_number") || null,
-    registration_expiry: field(data, "registration_expiry") || null,
-  });
+  if (options.some(option => !option.start || !option.end || option.start >= option.end)) {
+    return "Each pickup or delivery window must end after it starts.";
+  }
+  try {
+    await supabase("/rest/v1/partner_applications", access.token, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "return=minimal,missing=default" },
+      body: JSON.stringify({
+        kitchen_name: name, locality, registration_number: registration || null,
+        registration_expiry: expiry || null, fulfillment: options.length ? options : null,
+      }),
+    });
+  } catch (error) {
+    if (error instanceof SupabaseError && error.code === "23505") redirect("/partner");
+    if (error instanceof SupabaseError && error.code === "23514") {
+      return "Check your kitchen details, service windows, charges and PIN codes.";
+    }
+    return "We couldn’t confirm submission. Check your applications before trying again.";
+  }
+  redirect("/partner");
 }
 
 export async function reviewPartner(id: string, approved: boolean) {

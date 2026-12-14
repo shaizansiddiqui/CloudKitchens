@@ -3,7 +3,7 @@
 import { authAttempt } from "../auth/rate-limit";
 import { configuredKinds } from "../fulfillment/data";
 import { isOfferId } from "../meals/data";
-import { approvedPhotoUrl } from "./photo-url";
+import { reviewPublication } from "./publication";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -120,6 +120,24 @@ export async function deleteMeal(kitchenId: string, mealId: string) {
   redirect("/catalogue?notice=Meal deleted.");
 }
 
+function photoStoragePath(url: string | null | undefined) {
+  if (!url) return null;
+  try {
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!base) return null;
+    const parsed = new URL(url);
+    const expected = new URL(base);
+    if (parsed.origin !== expected.origin) return null;
+    const prefix = "/storage/v1/object/public/offer-photos/";
+    if (!parsed.pathname.startsWith(prefix)) return null;
+    const key = decodeURIComponent(parsed.pathname.slice(prefix.length));
+    if (!key || key.includes("..") || !/^[A-Za-z0-9._/-]+$/.test(key)) return null;
+    return `/storage/v1/object/offer-photos/${key.split("/").map(encodeURIComponent).join("/")}`;
+  } catch {
+    return null;
+  }
+}
+
 async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType<typeof catalogueAccess>>>,
   kitchen: string, details: object, filter?: string) {
   const photo = data.get("photo");
@@ -132,6 +150,9 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
     : signature.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? "png"
       : signature.toString("ascii", 0, 4) === "RIFF" && signature.toString("ascii", 8, 12) === "WEBP" ? "webp" : null;
   if (!extension) throw new FormError("Choose a JPEG, PNG or WebP image.");
+  const existing = filter ? (await supabase<{ photo_url: string | null }[]>(
+    `/rest/v1/daily_offers?select=photo_url${filter}`, access.token,
+  ))[0]?.photo_url ?? null : null;
   const key = `${kitchen}/${access.id}/${randomUUID()}.${extension}`;
   const photoUrl = new URL(`/storage/v1/object/public/offer-photos/${key}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
   const uploadPath = `/storage/v1/object/offer-photos/${key}`;
@@ -155,7 +176,13 @@ async function writeOffer(data: FormData, access: NonNullable<Awaited<ReturnType
     throw new SavedWithoutPhotoError();
   }
   try {
-    return await write("daily_offers", access.token, { ...details, photo_url: photoUrl }, filter);
+    const id = await write("daily_offers", access.token, { ...details, photo_url: photoUrl }, filter);
+    const oldPath = photoStoragePath(existing);
+    const newPath = photoStoragePath(photoUrl);
+    if (oldPath && oldPath !== newPath) {
+      await supabase(oldPath, access.token, { method: "DELETE" }).catch(() => {});
+    }
+    return id;
   } catch (error) {
     if (error instanceof FormError || (error instanceof SupabaseError && error.status >= 400 && error.status < 500)) {
       await supabase(uploadPath, access.token, { method: "DELETE" }).catch(() => {});
@@ -285,7 +312,7 @@ async function runCatalogue(data: FormData): Promise<string> {
         const submit = data.get("intent") === "submit";
         const filter = `${target}&status=eq.draft${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`;
         const [draft] = await supabase<{ kitchen_id: string }[]>(`/rest/v1/daily_offers?select=kitchen_id${filter}`, access.token);
-        if (!draft) throw new FormError("This draft is unavailable. Refresh and try again.");
+        if (!draft) throw new FormError("This offer is no longer a draft. Check its status in Meals & offers.");
         await writeOffer(data, access, draft.kitchen_id, { ...offerDetails(data), status: submit ? "pending" : "draft" }, filter);
         message = submit ? "Offer submitted for approval." : "Offer draft saved.";
       } else if (operation === "submit") {
@@ -294,25 +321,17 @@ async function runCatalogue(data: FormData): Promise<string> {
         message = "Offer submitted for approval.";
       } else if (operation === "edit_offer") {
         const filter = `${target}${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`;
-        const [active] = await supabase<{ kitchen_id: string }[]>(`/rest/v1/daily_offers?select=kitchen_id${filter}`, access.token);
+        const [active] = await supabase<{ kitchen_id: string; status: string }[]>(`/rest/v1/daily_offers?select=kitchen_id,status${filter}`, access.token);
         if (!active) throw new FormError("This offer is unavailable. Refresh and try again.");
-        await writeOffer(data, access, active.kitchen_id, offerDetails(data), filter);
-        message = "Offer updated.";
+        const status = access.admin ? active.status : active.status === "draft" ? "draft" : "pending";
+        await writeOffer(data, access, active.kitchen_id, { ...offerDetails(data), status }, filter);
+        message = access.admin ? "Offer updated."
+          : active.status === "published" ? "Offer changes submitted for approval. It is hidden from students until approved."
+          : active.status === "pending" ? "Offer changes saved for approval."
+          : "Offer draft saved.";
       } else if (access.admin && operation === "publish") {
-        const [settings] = await supabase<{ require_publishable_offer_details: boolean }[]>(
-          "/rest/v1/marketplace_settings?select=require_publishable_offer_details", access.token,
-        );
-        if (settings?.require_publishable_offer_details) {
-          const [pending] = await supabase<{
-            photo_url: string | null; price_paise: number | null; pickup_location: string;
-          }[]>(`/rest/v1/daily_offers?select=photo_url,price_paise,pickup_location${target}`, access.token);
-          if (pending && (!pending.photo_url || !approvedPhotoUrl(pending.photo_url)
-            || pending.price_paise === null || !pending.pickup_location.trim())) {
-            throw new FormError("Upload a meal photo, add the meal price, and enter pickup details before publishing.");
-          }
-        }
-        await write("daily_offers", access.token, { status: "published" },
-          `${target}&status=eq.pending&pickup_ends_at=gt.now`);
+        const issue = await reviewPublication(access.token, offer, value(data, "expected_photo", false) || null, true);
+        if (issue) throw new FormError(issue);
         message = "Offer approved and published.";
       } else if (access.admin && operation === "hide") {
         await write("daily_offers", access.token, { status: "hidden" }, `${target}&status=eq.published`);
@@ -324,7 +343,7 @@ async function runCatalogue(data: FormData): Promise<string> {
   } catch (error) {
     if (error instanceof SavedWithoutPhotoError) {
       successPath = workspace.startsWith("/kitchen/offers") ? "/kitchen/offers" : workspace;
-      redirect(`${successPath}?notice=${encodeURIComponent("Offer saved without a photo. Edit the draft to add it later.")}`);
+      redirect(`${successPath}?notice=${encodeURIComponent("Offer details saved. The new photo could not be uploaded.")}`);
     }
     const reason = error instanceof FormError ? error.message
       : error instanceof SupabaseError && error.code === "23503"

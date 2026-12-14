@@ -28,7 +28,7 @@ export async function submitReview(bookingId: string, form: FormData) {
     } catch (cause) {
       error = cause instanceof SupabaseError && cause.code === "23505"
         ? "You already reviewed this booking."
-        : "The review could not be saved. You can only review your own collected booking.";
+        : "The review could not be saved. You can only review your own completed booking.";
     }
   }
   if (!error) {

@@ -2,6 +2,8 @@
 
 Checkout can offer Cash on pickup (or Cash on delivery) alongside Razorpay. Cash is preselected when enabled. Students can open Razorpay immediately after placing a preorder or pay later from My bookings. Razorpay Checkout requires a bill of at least ₹1. Kitchen staff record cash against the bill at handoff.
 
+Both checkout and the single-serving meal form recheck payment availability on submission. Disable all payment methods and verify a paid meal cannot be reserved from either screen. A zero-total booking should still work. Re-enable cash, reopen checkout, then turn cash off before submitting. The application should ask for a new selection without placing a hold.
+
 ## Test-mode walkthrough
 
 Use a disposable Supabase project with synthetic data. Apply the migrations, load the seed, and use the student, staff, and admin accounts in the README. Run the app with Node.js 22. Enable live booking only on that disposable project.
@@ -34,6 +36,7 @@ node supabase/checks/booking-race.mjs
 ## Payment operations
 
 - A bill uses the terms at booking time. Existing pickup fees remain per serving. Configured fulfillment fees apply once per order. Delivery eligibility currently uses the full six-digit PIN code. Previously saved addresses need a PIN code before they can be selected for delivery.
+- Collection and delivery completion are blocked in the database until a non-duplicate payment is recorded for a non-zero bill. Staff record cash, UPI or online payment first; zero-value bills complete normally.
 - Razorpay Checkout retries reuse the same provider order. The hosted session times out after ten minutes and the kitchen response deadline controls the serving reservation. An unresolved provider order continues to block QR and cash because the client-side timeout does not establish that settlement is impossible. A verified capture after cancellation or expiry creates a refund case.
 - A QR has a provider expiry. Homefin checks the provider state and payments before replacing or closing it. A definitive provider rejection releases the payment attempt. An attempt whose provider details were never exposed can be replaced after 16 minutes. For an ambiguous provider response, use the booking and attempt references to find the unused provider record during reconciliation. The admin workflow handles duplicate, pending and failed refunds. A failed refund with a provider reference can be checked again in Homefin and needs provider follow-up if it remains failed.
 - The simulated QR encodes a test marker. The staff simulation action creates a synthetic provider event and runs the settlement transaction. No payment app or money movement is involved.

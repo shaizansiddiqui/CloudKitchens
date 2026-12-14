@@ -15,7 +15,8 @@ export async function selectMeal(id: string, data: FormData) {
     redirect(`/meals/${id}?error=This%20offer%20is%20unavailable%20for%20preorder.`);
   }
   const fulfillment = String(data.get("preferred_fulfillment") ?? "");
-  if (fulfillment && !(await mealFulfillment(id)).options.some(option => option.kind === fulfillment)) {
+  const { options: services } = await mealFulfillment(id);
+  if (!services.length || (fulfillment && !services.some(option => option.kind === fulfillment))) {
     redirect(`/meals/${id}?error=${encodeURIComponent("Choose an available fulfillment option.")}`);
   }
   const jar = await cookies();
@@ -24,11 +25,13 @@ export async function selectMeal(id: string, data: FormData) {
     redirect(`/meals/${id}?error=${encodeURIComponent("Your cart already has a meal. Confirm replacement to continue.")}`);
   }
   const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: 86400 };
-  if (jar.get("ck_cart")?.value !== id || jar.get("ck_cart_quantity")?.value !== String(quantity)) {
-    jar.set("ck_cart_key", randomUUID(), options);
-  }
-  if (fulfillment) jar.set("ck_cart_fulfillment", fulfillment, options);
-  else if (previous !== id) jar.delete("ck_cart_fulfillment");
+  const oldKey = jar.get("ck_cart_key")?.value;
+  const oldService = jar.get("ck_cart_fulfillment")?.value;
+  const service = fulfillment || (previous === id && services.some(item => item.kind === oldService) ? oldService : undefined);
+  const unchanged = previous === id && jar.get("ck_cart_quantity")?.value === String(quantity) && oldService === service;
+  jar.set("ck_cart_key", unchanged && oldKey && isOfferId(oldKey) ? oldKey : randomUUID(), options);
+  if (service) jar.set("ck_cart_fulfillment", service, options);
+  else jar.delete("ck_cart_fulfillment");
   jar.set("ck_cart", id, options);
   jar.set("ck_cart_quantity", String(quantity), options);
   redirect("/cart");

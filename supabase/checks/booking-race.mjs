@@ -36,6 +36,8 @@ function stockAndHistory() {
     select json_build_object(
       'stock', offer.servings_remaining,
       'bookings', (select count(*) from public.bookings where offer_id = offer.id),
+      'bills', (select count(*) from public.booking_bills bill
+        join public.bookings b on b.id = bill.booking_id where b.offer_id = offer.id),
       'requested', count(history.id) filter (where history.status = 'requested'),
       'expired', count(history.id) filter (where history.status = 'expired')
     )
@@ -107,11 +109,14 @@ async function main() {
       body: { ...terms, retry_key: randomUUID(), pickup_name: `Race student ${index + 1}` },
     }));
     const send = ({ body, token }) => post("/rest/v1/rpc/request_booking", body, token);
-    const result = await Promise.all(requests.map(send));
+    const [first, second, repeatFirst, repeatSecond] = await Promise.all([...requests, ...requests].map(send));
+    assert.deepEqual(first, repeatFirst);
+    assert.deepEqual(second, repeatSecond);
+    const result = [first, second];
     const winner = result.findIndex(row => row.id);
     assert.ok(winner >= 0, "One student must reserve the serving.");
     assert.deepEqual(result[1 - winner], { error: "Sold out." });
-    const held = { stock: 0, bookings: 1, requested: 1, expired: 0 };
+    const held = { stock: 0, bookings: 1, bills: 1, requested: 1, expired: 0 };
     assert.deepEqual(stockAndHistory(), held);
     assert.deepEqual(await send(requests[winner]), result[winner]);
     assert.deepEqual(stockAndHistory(), held);
@@ -121,7 +126,7 @@ async function main() {
       const run = successfulCronRuns();
       return run > lastRun && stockAndHistory().expired === 1 ? run : null;
     }, "pg_cron to expire the request");
-    const released = { stock: 1, bookings: 1, requested: 1, expired: 1 };
+    const released = { stock: 1, bookings: 1, bills: 1, requested: 1, expired: 1 };
     assert.deepEqual(stockAndHistory(), released);
     assert.equal(sql(`select status from public.bookings where offer_id = '${offer}'`), "expired");
     await waitFor(() => successfulCronRuns() > expiryRun, "the next pg_cron run");
@@ -132,6 +137,9 @@ async function main() {
       begin;
       select id from public.daily_offers where id = '${offer}' for update;
       delete from public.booking_history where booking_id in (
+        select id from public.bookings where offer_id = '${offer}'
+      );
+      delete from public.booking_bills where booking_id in (
         select id from public.bookings where offer_id = '${offer}'
       );
       delete from public.bookings where offer_id = '${offer}';

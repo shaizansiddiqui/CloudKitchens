@@ -70,6 +70,13 @@ psql --no-psqlrc --set ON_ERROR_STOP=1 \
   --file supabase/checks/reviews-support-reporting.sql \
   --file supabase/checks/production-catalogue.sql \
   --file supabase/checks/marketplace-expansion.sql \
+  --file supabase/checks/partner-onboarding.sql \
+  --file supabase/checks/offer-submission.sql \
+  --file supabase/checks/publication.sql \
+  --file supabase/checks/inventory-retries.sql \
+  --file supabase/checks/collection-payment.sql \
+  --file supabase/checks/fulfillment-payments.sql \
+  --file supabase/checks/security-controls.sql \
   --file supabase/checks/pilot-controls.sql
 ```
 
@@ -97,7 +104,9 @@ Row-level security limits booking and history reads to the owning student, assig
 
 ### Try booking locally
 
-Use the admin account above to select **Open booking** in Marketplace admin and confirm it. Open a published meal and sign in as `student-a@example.invalid` or `student-b@example.invalid` with the same demo password. Review the price and pickup details, enter a pickup name, and request a booking. Open **My bookings** to see status and history. Sign in as the assigned staff member and open **Kitchen order queue** to confirm or reject the request, mark a confirmed order ready, and record collection.
+Paid meals require an enabled payment method. For a cash-only rehearsal, use a disposable local database, set `marketplace_settings.cash_collection_enabled` to true there and run the local app with `HOMEFIN_CASH_COLLECTION=true`. Free meals with no fees need no payment method.
+
+Use the admin account above to select **Open booking** in Marketplace admin and confirm it. Open a published meal and sign in as `student-a@example.invalid` or `student-b@example.invalid` with the same demo password. Review the price and pickup details, enter a pickup name, and request a booking. Open **My bookings** to see status and history. Sign in as the assigned staff member and open **Kitchen order queue** to confirm or reject the request, mark a confirmed order ready, record payment, and then record collection.
 
 Live booking starts paused. The database migration uses Supabase's `pg_cron` extension to release overdue request holds every minute. The default response window is 30 minutes, capped at pickup start. Use the **Response window** field in Marketplace admin to configure the window for future requests. Students can review eligible collected meals and send requests from **Get help with this booking**. Marketplace admins can open or resolve cases from **Support cases** and view booking events over the last 7 days, 30 days, or all time in Asia/Kolkata.
 
