@@ -119,16 +119,15 @@ begin
     raise exception 'Dodhpur staff accessed the wrong records';
   end if;
 
-  update public.meals set portion = 'Updated test portion'
-  where id = '00000000-0000-4000-8000-000000000303';
-  assert found, 'Assigned staff can edit a draft meal';
-
-  update public.meals set portion = 'Unapproved test portion'
-  where id in (
-    '00000000-0000-4000-8000-000000000301',
-    '00000000-0000-4000-8000-000000000304'
-  );
-  assert found, 'Staff can edit active published meals in their assigned kitchen';
+  update public.meals set portion = 'Other kitchen'
+  where id = '00000000-0000-4000-8000-000000000304';
+  assert not found, 'Staff cannot edit another kitchen’s meal';
+  begin
+    update public.meals set portion = 'Unapproved test portion'
+      where id = '00000000-0000-4000-8000-000000000301';
+    raise exception 'A live meal changed without review';
+  exception when insufficient_privilege then null;
+  end;
 
   delete from public.meals
   where id = '00000000-0000-4000-8000-000000000303';

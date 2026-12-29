@@ -39,3 +39,8 @@ export function responseLabel(deadline: string, now: number) {
 function duration(minutes: number) {
   return minutes >= 120 ? `${Math.ceil(minutes / 60)} h` : `${minutes} min`;
 }
+
+export function newRequests(previous: string[], current: string[]) {
+  const seen = new Set(previous);
+  return current.filter(id => !seen.has(id));
+}

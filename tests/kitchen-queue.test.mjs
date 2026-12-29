@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { queueOrder, responseLabel, responseWindow } from "../app/kitchen/queue.ts";
+import { newRequests, queueOrder, responseLabel, responseWindow } from "../app/kitchen/queue.ts";
 
 const at = (time) => Date.parse(`2026-12-13T${time}Z`);
 const booking = (id, status, deadline, pickup) => ({
@@ -35,4 +35,12 @@ test("response windows round remaining and overdue minutes", () => {
   assert.match(responseLabel(`2026-12-13T12:01:00Z`, now), /Respond within 1 min/);
   assert.match(responseLabel(`2026-12-14T08:00:00Z`, now), /Respond within 20 h/);
   assert.match(responseLabel(`2026-12-13T09:00:00Z`, now), /passed 3 h ago/);
+});
+
+test("queue alerts detect arrivals even when other requests leave between polls", () => {
+  assert.deepEqual(newRequests(["a"], ["b"]), ["b"]);
+  assert.deepEqual(newRequests(["a", "b", "c"], ["b", "d"]), ["d"]);
+  assert.deepEqual(newRequests(["a", "b"], ["b", "a"]), []);
+  assert.deepEqual(newRequests(["a"], []), []);
+  assert.deepEqual(newRequests([], ["a", "b"]), ["a", "b"]);
 });

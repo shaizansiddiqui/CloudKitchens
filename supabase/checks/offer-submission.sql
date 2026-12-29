@@ -46,7 +46,7 @@ begin
   assert not found;
   insert into public.daily_offers(kitchen_id, meal_id, service_date, pickup_starts_at, pickup_ends_at,
     booking_cutoff_at, pickup_location, capacity, servings_remaining, status, price_paise)
-    values (kitchen, meal, day_ist, opens, opens + interval '1 hour', opens, 'Gate', 20, 20, 'pending', 8000)
+    values (kitchen, meal, day_ist + 1, opens + interval '1 day', opens + interval '25 hours', opens + interval '1 day', 'Gate', 20, 20, 'pending', 8000)
     returning id into direct_id;
   begin
     update public.daily_offers set status = 'published' where id = draft_id;
@@ -56,6 +56,8 @@ begin
   perform set_config('request.jwt.claim.sub', outsider::text, true);
   assert not exists (select from public.daily_offers where id in (draft_id, direct_id));
   perform set_config('request.jwt.claim.sub', admin_id::text, true);
+  assert public.review_offer_publication(draft_id, false, true) ? 'error', 'Master approval is required';
+  perform public.review_master_meal(meal, 'approve');
   update public.daily_offers set status = 'published', photo_url = 'https://example.invalid/dinner.jpg' where id = draft_id;
   assert found;
   perform set_config('request.jwt.claim.sub', staff::text, true);

@@ -120,6 +120,26 @@ LOCAL_SUPABASE_KEY='<local publishable or anon key>' node supabase/checks/bookin
 
 The check signs in as both seeded students, submits two booking requests in parallel for one serving, then retries the winner. It waits for `pg_cron` to expire the request and verifies that another scheduled run leaves stock unchanged. The check temporarily opens booking, uses a one-minute response window, and restores the settings and removes the synthetic offer on exit.
 
+## Local Auth and pickup checks
+
+Use a **disposable seeded local Supabase stack** with Mailpit and no external SMTP. These checks create a user, send local emails, enroll test factors and leave a synthetic paid order. Run the SQL suite and booking race first. Discard the test stack afterwards.
+
+The HTTP checks use loopback only. For a separate stack, set `LOCAL_SUPABASE_PORT` and `LOCAL_MAILPIT_PORT` to its API and Mailpit ports and point the SQL commands at its matching local database. The commands below assume the default local ports.
+
+```sh
+export DISPOSABLE_SUPABASE=yes
+export LOCAL_SUPABASE_KEY='<local publishable or anon key>'
+node supabase/checks/auth-email.mjs
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 \
+  -c 'update public.marketplace_settings set live_booking_enabled=true, cash_collection_enabled=true'
+node supabase/checks/auth-pickup.mjs
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 \
+  -c 'update private.security_settings set require_privileged_mfa=true'
+node supabase/checks/auth-mfa.mjs
+```
+
+Run MFA last. It checks that staff and admin order reads require a verified authenticator. The enforcement setting remains enabled on the disposable database.
+
 ## Account verification and recovery
 
 Local signup and password recovery use email codes. Get the verification or reset code from [local Mailpit](http://127.0.0.1:54324) and enter it on the account page. Restart the local Supabase stack after changing the Auth templates in `supabase/config.toml`.

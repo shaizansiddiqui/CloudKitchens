@@ -1,5 +1,6 @@
 "use client";
 
+import { newRequests } from "./queue";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
@@ -60,13 +61,22 @@ function notify(waiting: number) {
   }
 }
 
-export function QueueWatcher({ renderedAt, waiting }: { renderedAt: number; waiting: number }) {
+export function QueueWatcher({ renderedAt, waitingIds }: { renderedAt: number | null; waitingIds: string[] }) {
+  const waiting = waitingIds.length;
   const router = useRouter();
   const [pending, refresh] = useTransition();
   const [online, setOnline] = useState(true);
+  const [staleAt, setStaleAt] = useState<number>();
+  const stale = renderedAt !== null && staleAt === renderedAt;
   const sound = useSoundEnabled();
-  const [alert, setAlert] = useState<string>();
-  const seen = useRef(waiting);
+
+  useEffect(() => {
+    if (renderedAt === null) return;
+    // Use elapsed client time so a device clock offset cannot trigger a false warning.
+    const timeout = window.setTimeout(() => setStaleAt(renderedAt), 2 * interval + 5000);
+    return () => window.clearTimeout(timeout);
+  }, [renderedAt]);
+  const seen = useRef(waitingIds);
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -114,24 +124,22 @@ export function QueueWatcher({ renderedAt, waiting }: { renderedAt: number; wait
     };
   }, [waiting, renderedAt]);
 
-  const [prevWaiting, setPrevWaiting] = useState(waiting);
-  if (waiting !== prevWaiting) {
-    setPrevWaiting(waiting);
-    if (waiting > prevWaiting) {
-      const count = waiting - prevWaiting;
-      setAlert(`${count} new order request${count === 1 ? "" : "s"} received.`);
-    } else if (waiting === 0) {
-      setAlert(undefined);
-    }
+  const [previous, setPrevious] = useState(waitingIds);
+  const [arrivals, setArrivals] = useState<string[]>([]);
+  if (previous !== waitingIds) {
+    const added = newRequests(previous, waitingIds);
+    setPrevious(waitingIds);
+    setArrivals(added.length ? added : arrivals.filter(id => waitingIds.includes(id)));
   }
 
   useEffect(() => {
-    if (waiting > seen.current) {
+    const added = newRequests(seen.current, waitingIds);
+    seen.current = waitingIds;
+    if (added.length) {
       if (localStorage.getItem(soundKey) === "on") playBeep();
       notify(waiting);
     }
-    seen.current = waiting;
-  }, [waiting, renderedAt]);
+  }, [waitingIds, waiting]);
 
   async function toggleSound() {
     const next = localStorage.getItem(soundKey) !== "on";
@@ -147,9 +155,10 @@ export function QueueWatcher({ renderedAt, waiting }: { renderedAt: number; wait
 
   return <div className="queue-watcher" role="status" aria-live="polite">
     <div className="queue-watcher-row">
-      <span>{pending ? "Checking for new orders…"
-        : online ? `Auto-refresh every 15s · Last checked ${checkTime.format(renderedAt)} IST`
-          : "You are offline. The queue refreshes when the connection returns."}</span>
+      <span>{!online ? "You are offline. The queue refreshes when the connection returns."
+        : renderedAt === null ? "Queue unavailable. Retrying every 15 seconds."
+          : pending ? "Checking for new orders…"
+            : `Last checked ${checkTime.format(renderedAt)} IST · Auto-refresh every 15s`}</span>
       <div className="queue-watcher-actions">
         <button className="secondary-button" type="button" onClick={() => { void toggleSound(); }}
           aria-pressed={sound}>
@@ -161,8 +170,11 @@ export function QueueWatcher({ renderedAt, waiting }: { renderedAt: number; wait
         </button>
       </div>
     </div>
-    {alert && <p className="notice notice-warning queue-alert" role="alert">
-      <strong>{alert}</strong> Review the request below before the response deadline.
+    {online && stale && <p className="notice notice-warning" role="alert">
+      The queue may be out of date. Refresh to check for new orders before the response deadline.
+    </p>}
+    {arrivals.length > 0 && <p key={arrivals.join(",")} className="notice notice-warning queue-alert" role="alert">
+      <strong>{arrivals.length} new order request{arrivals.length === 1 ? "" : "s"} received.</strong> Review the queue before the response deadline.
     </p>}
   </div>;
 }

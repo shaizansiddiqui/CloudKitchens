@@ -1,3 +1,4 @@
+import { preorderIssue } from "../cart/availability";
 import { pageMetadata, publicPages } from "../seo";
 import { Breadcrumbs } from "../breadcrumbs";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
     const searchable = `${offer.meal.name} ${offer.kitchen.name} ${offer.meal.contents} ${offer.kitchen.locality} ${offer.pickup_location} ${offer.meal.portion} ${offer.meal.dietary_notes ?? ""}`.toLowerCase();
     return (!date || offer.service_date === date) && (!diet || offer.meal.dietary_notes?.trim() === diet)
       && terms.every(term => searchable.includes(term))
-      && (!available || (bookingOpen && offer.price_paise !== null && offer.servings_remaining > 0 && Date.parse(offer.booking_cutoff_at) > now))
+      && (!available || !preorderIssue(offer, 1, now, bookingOpen))
       && (!minimum || (minimumPaise !== null && offer.total_paise !== null && offer.total_paise >= minimumPaise))
       && (!locality || offer.kitchen.locality.trim().toLowerCase() === locality.toLowerCase())
       && (!budget || (budgetPaise !== null && offer.total_paise !== null && offer.total_paise <= budgetPaise));

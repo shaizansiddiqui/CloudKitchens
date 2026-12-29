@@ -18,11 +18,22 @@ function kitchenName(value: Meal["kitchen"]) {
   return k ? `${k.name} (${k.locality})` : "Kitchen";
 }
 
+async function loadMeals(token: string) {
+  const meals: Meal[] = [];
+  const pageSize = 100;
+  const query = "/rest/v1/meals?select=id,name,portion,contents,description,vegetarian,course,photo_url,approval_status,rejection_reason,pending_revision,default_price_paise,default_fee_paise,default_capacity,default_pickup_location,kitchen:kitchens(name,locality)&order=submitted_at.desc.nullslast,id";
+  while (true) {
+    const page = await supabase<Meal[]>(`${query}&limit=${pageSize}&offset=${meals.length}`, token);
+    meals.push(...page);
+    if (page.length < pageSize) return meals;
+  }
+}
+
 export default async function AdminMealsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const access = await workspaceAccess(true);
   if (!access) return <AccessDenied admin />;
   const { notice, error } = await searchParams;
-  const meals = await supabase<Meal[]>(`/rest/v1/meals?select=id,name,portion,contents,description,vegetarian,course,photo_url,approval_status,rejection_reason,pending_revision,default_price_paise,default_fee_paise,default_capacity,default_pickup_location,kitchen:kitchens(name,locality)&order=created_at.desc&limit=200`, access.token).catch(() => null);
+  const meals = await loadMeals(access.token).catch(() => null);
   const pending = meals?.filter(m => m.approval_status === "pending" || m.pending_revision) ?? [];
   return (
     <Workspace admin title="Meal approvals">

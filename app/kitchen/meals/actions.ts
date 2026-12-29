@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { catalogueAccess, SupabaseError, supabase } from "../../catalogue/data";
+import { deliveryEnabled } from "../../fulfillment/options";
 import { isOfferId } from "../../meals/data";
 
 class FormError extends Error {}
@@ -160,7 +161,7 @@ export async function publishMealToday(mealId: string) {
   if (!isOfferId(mealId)) return redirect("/kitchen/meals?error=This+meal+is+unavailable.");
   try {
     const result = await rpc<{ id?: string; state?: string; error?: string; code?: string }>(
-      "publish_approved_meal", access.token, { target_meal: mealId, service_day: null, overrides: null, save_as_defaults: false },
+      "publish_approved_meal", access.token, { allow_delivery: deliveryEnabled(), target_meal: mealId, service_day: null, overrides: null, save_as_defaults: false },
     );
     if (result?.error) {
       if (result.code === "cutoff_passed") {
@@ -198,7 +199,7 @@ export async function publishMealWithOverrides(_previous: string, data: FormData
     };
     const saveAsDefaults = data.get("save_as_defaults") === "yes";
     const result = await rpc<{ id?: string; state?: string; error?: string; code?: string }>(
-      "publish_approved_meal", access.token, { target_meal: mealId, service_day: null, overrides, save_as_defaults: saveAsDefaults },
+      "publish_approved_meal", access.token, { allow_delivery: deliveryEnabled(), target_meal: mealId, service_day: null, overrides, save_as_defaults: saveAsDefaults },
     );
     if (result?.error) return result.error;
     revalidateMeals();
@@ -219,7 +220,7 @@ export async function publishMealsToday(mealIds: string[]) {
   if (!ids.length) redirect("/kitchen/meals?error=Select+at+least+one+approved+meal.");
   try {
     const result = await rpc<{ published?: unknown[]; failed?: { error: string }[]; error?: string }>(
-      "publish_approved_meals", access.token, { target_meals: ids, service_day: null },
+      "publish_approved_meals", access.token, { allow_delivery: deliveryEnabled(), target_meals: ids, service_day: null },
     );
     if (result?.error) redirect(`/kitchen/meals?error=${encodeURIComponent(result.error)}`);
     revalidateMeals();
@@ -239,7 +240,7 @@ export async function setMealSales(offerId: string, paused: boolean) {
   if (!access) return redirect("/sign-in?next=/kitchen/meals");
   if (!isOfferId(offerId)) redirect("/kitchen/meals?error=This+meal+is+unavailable.");
   try {
-    const result = await rpc<{ error?: string }>("set_daily_sales", access.token, { target_offer: offerId, paused });
+    const result = await rpc<{ error?: string }>("set_daily_sales", access.token, { allow_delivery: deliveryEnabled(), target_offer: offerId, paused });
     if (result?.error) redirect(`/kitchen/meals?error=${encodeURIComponent(result.error)}`);
     revalidateMeals();
     redirect(`/kitchen/meals?notice=${encodeURIComponent(paused ? "Sales paused. Existing confirmed orders are unchanged." : "Sales resumed using the same day's remaining servings.")}`);

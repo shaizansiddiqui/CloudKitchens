@@ -66,7 +66,17 @@ begin
   perform set_config('request.jwt.claim.sub', staff::text, true);
   assert public.transition_booking(booking_to_test, 'confirmed') ? 'id';
   perform set_config('request.jwt.claim.sub', student::text, true);
+  reset role;
+  update public.marketplace_settings set live_booking_enabled = false;
+  set local role authenticated;
   assert public.transition_booking(booking_to_test, 'cancelled') ? 'id', 'The owner can cancel before cutoff';
+  assert public.transition_booking(booking_to_test, 'cancelled') ? 'error';
+  reset role;
+  assert (select servings_remaining from public.daily_offers where id = offer.id) = original_stock,
+    'Pausing new bookings must not consume the cancelled serving';
+  update public.marketplace_settings set live_booking_enabled = true;
+  set local role authenticated;
+
 
   result := public.request_booking(offer.id, gen_random_uuid(), 'Synthetic student',
     offer.price_paise, offer.fee_paise, offer.pickup_location,

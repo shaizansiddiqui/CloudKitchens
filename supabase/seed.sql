@@ -44,6 +44,28 @@ insert into public.meals (id, kitchen_id, name, contents, portion, dietary_notes
   ('00000000-0000-4000-8000-000000000304', '00000000-0000-4000-8000-000000000202',
     'Sample khichdi draft', 'Rice and lentils', 'One dinner box', 'Vegetarian', null);
 
+-- Approve the four synthetic master meals. Their dated offers still have independent statuses.
+do $$
+declare
+  previous_subject text := current_setting('request.jwt.claim.sub', true);
+begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000105', true);
+  update public.meals as meal set
+    approval_status = 'approved', approved_at = now(),
+    approved_identity = private.material_meal_identity(meal),
+    default_price_paise = fixture.price, default_fee_paise = fixture.fee,
+    default_capacity = fixture.capacity, default_pickup_location = fixture.location
+  from (values
+    ('00000000-0000-4000-8000-000000000301'::uuid, 7500, 500, 12, 'Sample Dodhpur pickup counter'),
+    ('00000000-0000-4000-8000-000000000302'::uuid, 9500, 0, 10, 'Sample Sir Syed pickup counter'),
+    ('00000000-0000-4000-8000-000000000303'::uuid, 8000, 0, 6, 'Sample Dodhpur pickup counter'),
+    ('00000000-0000-4000-8000-000000000304'::uuid, 6500, 0, 6, 'Sample Sir Syed pickup counter')
+  ) as fixture(id, price, fee, capacity, location)
+  where meal.id = fixture.id;
+  perform set_config('request.jwt.claim.sub', coalesce(previous_subject, ''), true);
+end;
+$$;
+
 with fixture (offer_suffix, meal_suffix, day_offset, pickup_location, price_paise, fee_paise,
               capacity, servings_remaining, status) as (
   values

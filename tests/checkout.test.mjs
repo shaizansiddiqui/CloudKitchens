@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { preorderIssue } from "../app/cart/availability.ts";
 import { cartQuantity } from "../app/cart/quantity.ts";
 import { checkoutAmounts, checkoutPayments } from "../app/payments/amount.ts";
 
@@ -24,4 +25,18 @@ test("payment choices match the bill minimum and enabled methods", () => {
   assert.deepEqual(checkoutPayments(99, true, true, true), ["cash", "upi"]);
   assert.deepEqual(checkoutPayments(100, true, false, false), ["online_now", "online_later"]);
   assert.deepEqual(checkoutPayments(16000, false, true, false), ["cash"]);
+});
+
+test("availability includes opening time and excludes cutoff, pauses and insufficient stock", () => {
+  const offer = {
+    booking_opens_at: new Date(1000).toISOString(),
+    booking_cutoff_at: new Date(2000).toISOString(),
+    servings_remaining: 2, price_paise: 8000, total_paise: 8000,
+  };
+  assert.match(preorderIssue(offer, 1, 999, true), /opens later/);
+  assert.equal(preorderIssue(offer, 2, 1000, true), null);
+  assert.match(preorderIssue(offer, 1, 2000, true), /closed/);
+  assert.match(preorderIssue({ ...offer, sales_paused: true }, 1, 1500, true), /paused/);
+  assert.match(preorderIssue(offer, 3, 1500, true), /Fewer/);
+  assert.match(preorderIssue(offer, 1, 1500, false), /paused/);
 });

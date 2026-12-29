@@ -1,5 +1,6 @@
 "use server";
 
+import { preorderIssue } from "./availability";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,7 +12,7 @@ export async function selectMeal(id: string, data: FormData) {
   const [{ offer, now }, enabled] = await Promise.all([loadPublicOffer(id), liveBookingEnabled()]);
   const quantity = Number(data.get("quantity") ?? 1);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) redirect("/cart?error=quantity");
-  if (!enabled || !offer || offer.price_paise === null || offer.servings_remaining < quantity || Date.parse(offer.booking_cutoff_at) <= now) {
+  if (!offer || preorderIssue(offer, quantity, now, enabled)) {
     redirect(`/meals/${id}?error=This%20offer%20is%20unavailable%20for%20preorder.`);
   }
   const fulfillment = String(data.get("preferred_fulfillment") ?? "");

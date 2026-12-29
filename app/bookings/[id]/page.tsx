@@ -1,3 +1,4 @@
+import { PickupCheck } from "../pickup-check";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { billing, canCollect, cashCollectionEnabled, endedBooking, paymentStatus, type PaymentPermission, userRpc } from "../../payments/data";
@@ -72,8 +73,8 @@ export default async function BookingPage({ params, searchParams }: {
   const active = !endedBooking(booking.status) && (booking.status !== "requested" || canCancel);
   const staff = permissions?.staff;
   const forward = staff && active ? nextHandoff(booking) : undefined;
-  const blocked = Boolean(forward && completionBlocked(forward.status, bill?.amount ?? 0, Boolean(payment)));
-  const canPay = Boolean(bill?.amount && !payment && active);
+  const blocked = Boolean(forward && completionBlocked(forward.status, booking.total_paise, bill?.amount, payment));
+  const canPay = Boolean(bill?.amount && bill.amount === booking.total_paise && !payment && active);
   const canPayOnline = flags.online && (bill?.amount ?? 0) >= onlineMinimumPaise;
   const canReview = student && ["collected", "delivered"].includes(booking.status);
   const [review] = canReview ? await supabase<(Review & { hidden: boolean })[]>(
@@ -93,9 +94,10 @@ export default async function BookingPage({ params, searchParams }: {
         <BookingTerms booking={booking} />
         {handoff?.address && <p><strong>Handoff address</strong> · {handoff.address}</p>}
         {handoff?.instructions && <p>{handoff.instructions}</p>}
-        {forward && !blocked && <form action={changeBooking.bind(null, id, forward.status, "order")}><SubmitButton>{forward.label}</SubmitButton></form>}
+        {forward && !blocked && <form action={changeBooking.bind(null, id, forward.status, "order")}>{forward.status === "collected" && <PickupCheck />}
+                  <SubmitButton>{forward.label}</SubmitButton></form>}
         {forward && blocked && <p className="notice notice-warning" role="alert">
-          {completionNotice} <a href="#payment">Record the payment</a>, then complete the handoff.
+          {completionNotice} {canPay ? <a href="#payment">Record the payment</a> : "Ask an administrator to review the payment before handoff."}
         </p>}
         {student && canCancel && (
           <details><summary>Cancel booking</summary>

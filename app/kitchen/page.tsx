@@ -1,3 +1,4 @@
+import { PickupCheck } from "../bookings/pickup-check";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { accountUrl } from "../auth/destination";
@@ -12,7 +13,7 @@ import { catalogueAccess, pickupDate, supabase } from "../catalogue/data";
 import { queueOrder, responseLabel, responseWindow } from "./queue";
 import { QueueWatcher } from "./queue-watcher";
 
-type QueueBooking = Booking & { bill: { payments: Payment[] } | null };
+type QueueBooking = Booking & { bill: { amount: number; payments: Payment[] } | null };
 
 function pastResponseDeadline(booking: Booking, now: number) {
   return booking.status === "requested" && Date.parse(booking.response_deadline_at) <= now;
@@ -34,14 +35,14 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
   const [kitchens, bookings] = await Promise.all([
     workspaceKitchens(access),
     supabase<QueueBooking[]>(
-      `/rest/v1/bookings?select=${bookingSelect},bill:booking_bills(payments:booking_payments(method,duplicate,refund_status))&status=in.(requested,confirmed,ready,preparing,out_for_delivery,arrived)&order=status,response_deadline_at,id${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`,
+      `/rest/v1/bookings?select=${bookingSelect},bill:booking_bills(amount,payments:booking_payments(amount,method,duplicate,refund_status))&status=in.(requested,confirmed,ready,preparing,out_for_delivery,arrived)&order=status,response_deadline_at,id${access.admin ? "" : `&kitchen_id=in.(${access.kitchens.join(",")})`}`,
       access.token,
     ).catch(() => null),
   ]);
   const { now, open, waiting, overdue } = queueState(bookings);
   return (
     <Workspace title="Kitchen order queue"
-      action={open ? <QueueWatcher renderedAt={now} waiting={waiting.length} /> : undefined}>
+      action={<QueueWatcher renderedAt={open ? now : null} waitingIds={waiting.map(booking => booking.id)} />}>
       {waiting.length > 0 && <p className="notice notice-warning" role="alert">
         <strong>{waiting.length} request{waiting.length === 1 ? "" : "s"} awaiting your response.</strong>{" "}
         Earliest deadline {pickupDate.format(new Date(waiting[0].response_deadline_at))} IST. Confirm or reject each request before it expires.
@@ -70,7 +71,7 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
           const payment = booking.bill?.payments.find(item => !item.duplicate);
           const assigned = access?.kitchens.includes(booking.kitchen_id);
           const action = nextHandoff(booking);
-          const blocked = Boolean(action && completionBlocked(action.status, booking.total_paise, Boolean(payment)));
+          const blocked = Boolean(action && completionBlocked(action.status, booking.total_paise, booking.bill?.amount, payment));
           const expired = pastResponseDeadline(booking, now);
           const window = booking.status === "requested" ? responseWindow(booking.response_deadline_at, now) : null;
           return (
@@ -80,11 +81,14 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
               {window && <p className={window.overdue ? "queue-deadline queue-deadline-overdue" : "queue-deadline"}>
                 {responseLabel(booking.response_deadline_at, now)}
               </p>}
+              {blocked && (payment || booking.bill?.amount !== booking.total_paise) &&
+                <p role="alert">Ask an administrator to review the payment before handoff.</p>}
               {payment && <p>{paymentStatus(payment, booking.status)} · <Link href={`/bookings/${booking.id}/bill`}>Receipt</Link></p>}
-              {assigned && canCollect(booking.status) && !payment && booking.total_paise > 0 &&
+              {assigned && canCollect(booking.status) && !payment && booking.bill?.amount === booking.total_paise && booking.total_paise > 0 &&
                 <Link href={`/bookings/${booking.id}#payment`}>{blocked ? "Record payment to complete handoff" : "Collect payment"}</Link>}
               {assigned && action && !expired && !blocked && (
                 <form action={changeBooking.bind(null, booking.id, action.status, "kitchen")}>
+                  {action.status === "collected" && <PickupCheck />}
                   <SubmitButton>{action.label}</SubmitButton>
                 </form>
               )}

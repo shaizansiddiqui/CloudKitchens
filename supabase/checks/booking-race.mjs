@@ -82,7 +82,7 @@ async function main() {
       begin;
       update public.marketplace_settings set live_booking_enabled = true, response_minutes = 1;
       with dates as (
-        select (now() at time zone 'Asia/Kolkata')::date + 1 as service_date
+        select (now() at time zone 'Asia/Kolkata')::date + 14 as service_date
       ), fixture as (
         insert into public.daily_offers (
           id, kitchen_id, meal_id, service_date, pickup_starts_at, pickup_ends_at,

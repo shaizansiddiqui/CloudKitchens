@@ -79,7 +79,7 @@ begin
   assert public.transition_booking(counter_booking, 'ready') ? 'id';
   assert public.record_booking_cash(counter_booking, 10000) ? 'ok';
   assert public.record_booking_cash(counter_booking, 10000) ? 'error';
-  assert public.transition_booking(counter_booking, 'collected') ? 'id';
+  assert public.transition_booking(counter_booking, 'collected', 'Student') ? 'id';
   assert public.transition_booking(residential_booking, 'confirmed') ? 'id';
 
   perform set_config('request.jwt.claim.sub', student::text, true);

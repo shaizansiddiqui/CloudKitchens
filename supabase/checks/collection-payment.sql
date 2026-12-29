@@ -26,15 +26,36 @@ begin
   perform set_config('request.jwt.claim.sub', staff::text, true);
   assert public.transition_booking(booking, 'confirmed') ? 'id';
   assert public.transition_booking(booking, 'ready') ? 'id';
-  assert public.transition_booking(booking, 'collected') ? 'error',
+  assert public.transition_booking(booking, 'collected', 'Student') ? 'error',
     'An unpaid pickup cannot be completed';
   assert (select status from public.bookings where id = booking) = 'ready',
     'A blocked completion must not change the status';
   assert not exists (select from public.booking_history where booking_id = booking and status = 'collected');
 
   assert public.record_booking_cash(booking, bill_amount) ? 'ok';
-  assert public.transition_booking(booking, 'collected') ? 'id', 'Payment unlocks pickup completion';
+  -- Simulate payment reconciliation errors on the disposable fixture.
+  reset role;
+  update public.booking_payments set amount = bill_amount - 1 where booking_id = booking;
+  set local role authenticated;
+  assert public.transition_booking(booking, 'collected', 'Student') ? 'error', 'A short payment cannot close the bill';
+  reset role;
+  update public.booking_payments set amount = bill_amount, refund_status = 'processed' where booking_id = booking;
+  set local role authenticated;
+  assert public.transition_booking(booking, 'collected', 'Student') ? 'error', 'A refunded payment cannot close the bill';
+  reset role;
+  update public.booking_payments set refund_status = null where booking_id = booking;
+  update public.booking_bills set amount = 0 where booking_id = booking;
+  set local role authenticated;
+  assert public.transition_booking(booking, 'collected', 'Student') ? 'error', 'Bill must match the booking total';
+  reset role;
+  update public.booking_bills set amount = bill_amount where booking_id = booking;
+  set local role authenticated;
+  assert public.transition_booking(booking, 'collected') ? 'error';
+  assert public.transition_booking(booking, 'collected', 'Different recipient') ? 'error';
+  assert public.transition_booking(booking, 'collected', ' student ') ? 'id', 'Payment unlocks pickup completion';
   assert (select status from public.bookings where id = booking) = 'collected';
+  assert (select count(*) from public.booking_history where booking_id = booking and status = 'collected'
+    and actor_id = staff and reason = 'Pickup name verified by staff.') = 1;
 end;
 $$;
 

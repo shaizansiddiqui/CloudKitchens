@@ -78,10 +78,10 @@ begin
   set local role authenticated;
   assert public.transition_booking(final_booking, 'confirmed') ? 'id', 'Assigned staff can confirm';
   assert public.transition_booking(final_booking, 'ready') ? 'id', 'Assigned staff can mark ready';
-  assert public.transition_booking(final_booking, 'collected') ? 'error', 'An unpaid pickup cannot be completed';
+  assert public.transition_booking(final_booking, 'collected', 'Student A') ? 'error', 'An unpaid pickup cannot be completed';
   assert public.record_booking_cash(final_booking,
     (select amount from public.booking_bills where booking_id = final_booking)) ? 'ok', 'Staff can record cash';
-  assert public.transition_booking(final_booking, 'collected') ? 'id', 'Assigned staff can record collection';
+  assert public.transition_booking(final_booking, 'collected', 'Student A') ? 'id', 'Assigned staff can record collection';
   reset role;
   assert (select servings_remaining from public.daily_offers where id = offer.id) = 0,
     'Fulfilment must use the original hold';

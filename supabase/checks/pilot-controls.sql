@@ -41,8 +41,27 @@ begin
     raise exception 'The pilot must reject different local pickup windows';
   exception when sqlstate 'CK003' then null;
   end;
+  begin
+    assert public.set_daily_sales(first_offer.id, true) ? 'id';
+    perform public.configure_pilot(true, daily_limit, array[first_offer.id]);
+    raise exception 'Paused sales cannot be selected for the pilot';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    reset role;
+    update public.daily_offers set fulfillment_kinds = array['delivery'] where id = first_offer.id;
+    set local role authenticated;
+    perform public.configure_pilot(true, daily_limit, array[first_offer.id]);
+    raise exception 'A pilot needs a service matching its window';
+  exception when invalid_parameter_value then null;
+  end;
   perform public.configure_pilot(true, daily_limit, array[first_offer.id]);
   assert (select enabled from public.pilot_configuration);
+  set local role anon;
+  assert jsonb_array_length(public.meal_fulfillment(first_offer.id)->'options') = 1;
+  assert public.meal_fulfillment(second_offer.id)->'options' = '[]'::jsonb,
+    'Excluded offer still advertises checkout';
+  set local role authenticated;
   assert exists (select from public.marketplace_audit where action = 'configure_pilot');
 
   perform set_config('request.jwt.claim.sub', student::text, true);
@@ -69,11 +88,16 @@ begin
     raise exception 'The cap must apply across offers';
   exception when sqlstate 'CK002' then null;
   end;
+  assert public.meal_fulfillment(second_offer.id)->'options' = '[]'::jsonb,
+    'Full pilot day still advertises checkout';
   assert (select servings_remaining from public.daily_offers where id = second_offer.id) = second_offer.servings_remaining,
     'A rejected request must preserve capacity';
   assert public.request_booking_quantity(first_offer.id, retry_key, 'Pilot test', first_offer.price_paise,
     first_offer.fee_paise, first_offer.pickup_location, first_offer.pickup_starts_at, first_offer.pickup_ends_at,
     first_offer.booking_cutoff_at, 1) = result, 'A retry should return the existing booking when the cap is full';
+  assert public.transition_booking((result->>'id')::uuid, 'cancelled') ? 'id';
+  assert jsonb_array_length(public.meal_fulfillment(second_offer.id)->'options') = 1,
+    'Cancellation should reopen the pilot day';
   reset role;
 end;
 $$;

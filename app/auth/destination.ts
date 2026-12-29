@@ -1,6 +1,8 @@
 const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const internalRoute = new RegExp(
-  "^/(?:|catalogue|explore|profile|favourites|partner|cart|checkout|kitchen/plans|admin/partners|admin/pilot|bookings(?:/" + id + ")?|(?:meals|offers)/" + id
+  "^/(?:|catalogue|explore|profile|favourites|partner|cart|checkout|kitchen/plans|admin/partners|admin/pilot|admin/meals|bookings(?:/" + id + "(?:/bill)?)?|(?:meals|offers)/" + id
+  + "|kitchen/fulfillment/" + id + "|kitchen/bills[?]kitchen=" + id
+  + "|kitchen/meals(?:/new|/" + id + "/edit)?"
   + "|kitchen(?:/offers(?:/new|/" + id + "/edit)?)?|admin(?:/offers(?:/" + id + ")?)?)$",
   "i",
 );
